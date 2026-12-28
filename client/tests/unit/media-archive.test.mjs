@@ -31,13 +31,13 @@ function harness(props = fixture) {
   return { refs, effects, document, listeners, render(nextProps = props) {
     cursor = refCursor = 0; effects.length = 0;
     const nodes = [];
-    function walk(node) { if (!node || typeof node !== "object") return; nodes.push(node); [node.props?.children].flat(Infinity).forEach(walk); }
+    function walk(node) { if (!node || typeof node !== "object") return; nodes.push(node); [node.props?.children, node.props?.action].flat(Infinity).forEach(walk); }
     walk(mod.exports.default(nextProps));
     return nodes;
   } };
 }
 const control = (nodes, label) => nodes.find((node) => node.props?.["aria-label"] === label);
-function tab(app, label) { app.render().find((node) => node.type === "button" && node.props.children?.[0] === label).props.onClick(); return app.render(); }
+function tab(app, label) { app.render().find((node) => node.type === "button" && node.props["aria-label"]?.startsWith(`${label} `)).props.onClick(); return app.render(); }
 
 test("posters use portrait previews and uncropped portrait thumbnails on both layouts", () => {
   const nodes = harness().render();

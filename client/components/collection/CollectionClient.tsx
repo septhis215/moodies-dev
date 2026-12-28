@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Library, LogIn } from "lucide-react";
+import { Bookmark, Heart, Library, LogIn } from "lucide-react";
 import { useAuth } from "@/app/context/AuthProvider";
 import { useLiked } from "@/hooks/useLiked";
 import { useWatchlist } from "@/hooks/useWatchlist";
@@ -198,7 +198,7 @@ export default function CollectionClient() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col items-start justify-between gap-2 sm:mt-10 sm:flex-row sm:items-center sm:gap-4">
+        <div className="mt-8 flex items-center justify-between gap-2 sm:mt-10 sm:gap-4">
           <h2 className="text-2xl font-bold leading-none text-[var(--ink)]">
             {tab === "all"
               ? "Your shelf"
@@ -206,21 +206,23 @@ export default function CollectionClient() {
                 ? "My watchlist"
                 : "Loved titles"}
           </h2>
-          <div className="flex flex-wrap items-center gap-x-4">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-4">
             {tab !== "liked" ? (
               <Link
                 href="/watchlist"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
               >
-                Manage watchlist
+                <Bookmark className="size-4 sm:hidden" aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Manage watchlist</span>
               </Link>
             ) : null}
             {tab !== "watchlist" ? (
               <Link
                 href="/liked"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
               >
-                Manage likes
+                <Heart className="size-4 sm:hidden" aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Manage likes</span>
               </Link>
             ) : null}
           </div>

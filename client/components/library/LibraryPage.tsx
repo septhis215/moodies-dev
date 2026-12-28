@@ -343,8 +343,8 @@ export default function LibraryPage({ kind }: { kind: LibraryKind }) {
                       Showing {Math.min(visibleCount, filtered.length)} of{" "}
                       {filtered.length} titles
                     </p>
-                    <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-                      <div>
+                    <div className="mb-5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
                         <p className="ui-kicker">Your shelf</p>
                         <h2 className="mt-2 text-2xl font-bold leading-none text-[var(--ink)] sm:text-3xl">
                           {filters.format === "movie"
@@ -363,7 +363,7 @@ export default function LibraryPage({ kind }: { kind: LibraryKind }) {
                       <div
                         role="group"
                         aria-label="Library display"
-                        className={styles.viewToggle}
+                        className={`${styles.viewToggle} shrink-0`}
                       >
                         <button
                           type="button"

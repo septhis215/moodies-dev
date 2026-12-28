@@ -45,9 +45,12 @@ try {
     await expect(page.getByRole("heading", { name: "Zebra Crossing" })).toHaveCount(0);
     await page.getByRole("button", { name: "List view" }).filter({ visible: true }).click();
     await expect(page.getByRole("heading", { name: "A Quiet Orbit" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /A Quiet Orbit/ })).toHaveAttribute("href", "/tv/34");
+    await expect(page.getByRole("link", { name: "A Quiet Orbit", exact: true })).toHaveAttribute("href", "/tv/34");
 
     await page.getByRole("button", { name: "Reviews", exact: true }).click();
+    const reviewHeading = await page.getByRole("heading", { name: "My Reviews", exact: true }).boundingBox();
+    const reviewFilters = await page.getByRole("group", { name: "Filter your reviews" }).boundingBox();
+    assert.ok(reviewHeading.x + reviewHeading.width <= reviewFilters.x + 1 && reviewFilters.y < reviewHeading.y + reviewHeading.height && reviewFilters.y + reviewFilters.height > reviewHeading.y);
     const artwork = page.getByRole("img", { name: "Amazing", exact: true });
     await expect(artwork).toBeVisible();
     assert.ok((await artwork.boundingBox()).width >= 40, "Review mascot should be at least 40px");

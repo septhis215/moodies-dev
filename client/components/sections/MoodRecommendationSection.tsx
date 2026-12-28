@@ -486,8 +486,8 @@ export default function MoodRecommendationsSection({
           className="relative mt-8 isolate"
           aria-busy={loading}
         >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--surface-border)] pb-4">
-            <div className="flex min-w-0 flex-1 basis-52 items-center gap-3">
+          <div className="mb-4 flex items-center justify-between gap-3 border-b border-[var(--surface-border)] pb-4">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               <div className="relative h-12 w-12 shrink-0">
                 <Image src={getMoodImageSrc(selectedMood)} alt={`${selectedMood.name} mood mascot`} fill sizes="48px" className="object-contain" />
               </div>
@@ -500,16 +500,16 @@ export default function MoodRecommendationsSection({
                 </p>
               </div>
             </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <button
                   onClick={handleRefresh}
                   disabled={loading}
-                  className="ui-secondary-action min-h-11 justify-center disabled:cursor-not-allowed disabled:opacity-55"
+                  className="ui-secondary-action min-h-11 justify-center disabled:cursor-not-allowed disabled:opacity-55 max-sm:w-11 max-sm:px-0"
                 >
                   <RefreshCw
-                    className={`h-4 w-4 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`}
+                    className={`h-4 w-4 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true"
                   />
-                  {loading ? "Refreshing" : "Refresh picks"}
+                  <span className="sr-only sm:not-sr-only">{loading ? "Refreshing" : "Refresh picks"}</span>
                 </button>
               </div>
           </div>

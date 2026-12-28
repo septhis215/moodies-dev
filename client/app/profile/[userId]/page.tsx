@@ -543,8 +543,8 @@ export default function PublicProfilePage() {
           </Link>
 
           <div className="border-b border-[var(--surface-border)] pb-8 sm:pb-10">
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex items-start gap-4 sm:gap-6">
+            <div className="flex items-start justify-between gap-3 sm:items-end sm:gap-6">
+              <div className="flex min-w-0 items-start gap-3 sm:gap-6">
                 <div className="h-20 w-20 flex-shrink-0 overflow-hidden border border-[var(--surface-border)] bg-[var(--surface-2)] sm:h-28 sm:w-28">
                   {avatar ? (
                     <img
@@ -583,8 +583,9 @@ export default function PublicProfilePage() {
                 </div>
               </div>
               {ownProfile && (
-                <Link href="/profile" className="ui-secondary-action inline-flex min-h-11 items-center justify-center sm:self-auto">
-                  View my profile
+                <Link href="/profile" className="ui-secondary-action min-h-11 shrink-0 max-sm:w-11 max-sm:px-0">
+                  <UserRound size={16} className="sm:hidden" aria-hidden="true" />
+                  <span className="sr-only sm:not-sr-only">View my profile</span>
                 </Link>
               )}
             </div>
@@ -767,27 +768,18 @@ export default function PublicProfilePage() {
           </aside>
 
           <div className="space-y-8 sm:space-y-10">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-3xl font-bold leading-none sm:text-4xl">
-                  {disclosure.reviews
-                    ? "Public reviews"
-                    : "Reviews are private"}
-                </h2>
-                <p className="mt-2 text-sm leading-6 text-[var(--ink-muted)]">
-                  {disclosure.reviews
-                    ? "Recent thoughts this user shared with the community."
-                    : "This user has chosen not to show reviews on their public profile."}
-                </p>
-              </div>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
+              <h2 className="text-3xl font-bold leading-none sm:text-4xl">
+                {disclosure.reviews ? "Public reviews" : "Reviews are private"}
+              </h2>
               {disclosure.reviews && (
-                <div className="inline-flex w-full border border-[var(--surface-border)] bg-[var(--surface-1)] p-1 sm:w-auto">
+                <div className="inline-flex border border-[var(--surface-border)] bg-[var(--surface-1)] p-1">
                   {(["all", "MOVIE", "TV"] as const).map((filter) => (
                     <button
                       key={filter}
                       type="button"
                       onClick={() => setReviewFilter(filter)}
-                      className={`min-h-9 flex-1 rounded-md px-3 py-1.5 text-xs font-semibold transition sm:flex-none ${
+                      className={`min-h-11 min-w-11 rounded-md px-2 py-1.5 text-xs font-semibold transition sm:px-3 ${
                         reviewFilter === filter
                           ? "bg-[var(--brand-coral)] text-white"
                           : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -802,6 +794,11 @@ export default function PublicProfilePage() {
                   ))}
                 </div>
               )}
+              <p className="col-span-full text-sm leading-6 text-[var(--ink-muted)]">
+                {disclosure.reviews
+                  ? "Recent thoughts this user shared with the community."
+                  : "This user has chosen not to show reviews on their public profile."}
+              </p>
             </div>
 
             {!disclosure.reviews ? (

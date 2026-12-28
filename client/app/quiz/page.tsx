@@ -3,7 +3,7 @@
 import { LoadingRegion, SkeletonGrid } from "@/components/loading/PageSkeleton";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Check, ArrowLeft, ArrowRight, X } from "lucide-react";
+import { Check, ArrowLeft, ArrowRight, RotateCcw, X } from "lucide-react";
 import { TmdbImage as Image } from "@/components/ui/TmdbImage";
 import { BadgeMascot } from "@/components/ui/BadgeMascot";
 import type { BadgeMascotName } from "@/lib/badge-mascots";
@@ -626,8 +626,8 @@ export default function MovieQuizPage() {
 
         {stage === "results" && (
           <section aria-labelledby="quiz-results" className="mx-auto max-w-6xl">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:flex-1 sm:gap-5">
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5">
                 <div className="min-w-0">
                 <p className="ui-kicker">Your viewing shortlist</p>
                 <h1
@@ -645,14 +645,15 @@ export default function MovieQuizPage() {
                 </p>
                 </div>
                 <BadgeMascot name={resultGuide.name} alt="Your quiz results companion"
-                  reaction={resultGuide.line} className="h-20 w-20 sm:h-28 sm:w-28"
+                  reaction={resultGuide.line} className="h-16 w-16 shrink-0 sm:h-28 sm:w-28"
                   sizes="(max-width: 639px) 80px, 112px" />
               </div>
               <button
                 onClick={start}
-                className={`min-h-11 text-sm font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] ${focusClass}`}
+                className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-sm font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] ${focusClass}`}
               >
-                Start again
+                <RotateCcw className="size-4 sm:hidden" aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Start again</span>
               </button>
             </div>
             {pendingCompletion && pendingCompletion.owner === user?.id && (

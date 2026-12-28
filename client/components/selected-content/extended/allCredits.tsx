@@ -178,12 +178,12 @@ export default function AllCredits({ credits, info, id, highlight }: {
 
       <section className="ui-shell pt-6 pb-8 sm:pt-8 sm:pb-10" aria-labelledby="credits-heading">
         <div className="mb-5 space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <h2 id="credits-heading" className="text-3xl font-bold leading-none text-[var(--ink)] sm:text-4xl">{tab === "cast" ? "Cast" : "Crew"}</h2>
               <p role="status" className="mt-2 text-sm text-[var(--ink-muted)]">{results.length} {results.length === 1 ? "credit" : "credits"}{query.trim() || department ? " found" : ""}</p>
             </div>
-            <div className={styles.segmented} data-view={tab} role="group" aria-label="Credit type">
+            <div className={`${styles.segmented} shrink-0`} data-view={tab} role="group" aria-label="Credit type">
               {(["cast", "crew"] as const).map((value) => <button type="button" key={value} aria-pressed={tab === value}
                 aria-controls="credit-results"
                 onClick={() => { setTab(value); resetFilters(); }}

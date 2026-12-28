@@ -10,6 +10,7 @@ import { ReviewComposer } from '../ReviewComposer';
 import { ReviewPreviewCard } from '../ReviewPreviewCard';
 import Link from "next/link";
 import {
+  ArrowDownWideNarrow,
   Eye,
   PenSquare,
 } from "lucide-react";
@@ -159,22 +160,20 @@ export default function ReviewsSection({
         aria-labelledby="reviews-heading"
       >
         {/* ── Header ── */}
-        <div className="mb-5 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-          <SectionHeader
-            id="reviews-heading"
-            eyebrow="Community"
-            title="Audience Reviews"
-            description={sorted.length ? `${sorted.length} review${sorted.length === 1 ? "" : "s"} from the community` : undefined}
-          />
-
-          <div className="flex flex-wrap items-center gap-2">
+        <SectionHeader
+          id="reviews-heading"
+          eyebrow="Community"
+          title="Audience Reviews"
+          className="mb-5"
+          description={sorted.length ? `${sorted.length} review${sorted.length === 1 ? "" : "s"} from the community` : undefined}
+          action={<div className="flex items-center gap-1 sm:gap-2">
             {sorted.length > 0 ? (
               <>
                 <div className="relative">
-                  <CustomSelect label="Sort reviews" value={sortBy} onChange={setSortBy} options={[{ value: "latest", label: "Latest" }, { value: "highest", label: "Highest" }, { value: "popularity", label: "Popular" }]} widthClass="w-full" />
+                  <CustomSelect label="Sort reviews" value={sortBy} onChange={setSortBy} options={[{ value: "latest", label: "Latest" }, { value: "highest", label: "Highest" }, { value: "popularity", label: "Popular" }]} widthClass="w-auto sm:w-28" mobileIcon={ArrowDownWideNarrow} />
                 </div>
-                <button type="button" onClick={openModal} className="ui-primary-action rounded-full leading-none shadow-none hover:transform-none" aria-label="Write a review">
-                  Write
+                <button type="button" onClick={openModal} className="ui-primary-action rounded-full leading-none shadow-none hover:transform-none max-sm:w-11 max-sm:px-0" aria-label="Write a review">
+                  <span className="hidden sm:inline">Write</span>
                   <PenSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </button>
               </>
@@ -182,14 +181,14 @@ export default function ReviewsSection({
 
             <Link
               href={viewAllHref}
-              className="ui-secondary-action rounded-full border-0 bg-surface-2 leading-none"
+              className="ui-secondary-action rounded-full border-0 bg-surface-2 leading-none max-sm:w-11 max-sm:px-0"
               aria-label="View all reviews"
             >
-              Reviews
+              <span className="hidden sm:inline">Reviews</span>
               <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
             </Link>
-          </div>
-        </div>
+          </div>}
+        />
 
         {/* ── Cards ── */}
         <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -199,10 +198,10 @@ export default function ReviewsSection({
                 initial={reducedMotion ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: reducedMotion ? 0 : 0.18 }}
-                className="col-span-full flex flex-col items-center justify-center gap-5 rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-1)] px-6 py-8 sm:flex-row sm:justify-start sm:gap-6 sm:py-10"
+                className="col-span-full grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-1)] px-6 py-8 sm:flex sm:gap-6 sm:py-10"
               >
-                <BadgeMascot name="conversation-starter" className="h-20 w-20 shrink-0" sizes="80px" />
-                <div className="flex-1 text-center sm:text-left">
+                <BadgeMascot name="conversation-starter" className="col-span-full h-20 w-20 shrink-0 justify-self-center" sizes="80px" />
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-[var(--ink)]">
                     No reviews yet
                   </p>
@@ -213,10 +212,10 @@ export default function ReviewsSection({
                 <button
                   type="button"
                   onClick={openModal}
-                  className="ui-secondary-action rounded-full border-0 bg-surface-2 leading-none"
+                  className="ui-secondary-action shrink-0 rounded-full border-0 bg-surface-2 leading-none max-sm:w-11 max-sm:px-0"
                   aria-label="Write a review"
                 >
-                  Write
+                  <span className="hidden sm:inline">Write</span>
                   <PenSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </button>
               </motion.div>

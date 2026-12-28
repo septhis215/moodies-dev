@@ -46,6 +46,10 @@ try{
   for(const width of [320,390,640,768,1024,1440]){
     await page.setViewportSize({width,height:900});await page.goto(`http://127.0.0.1:${server.address().port}`);
     await page.waitForFunction(()=>[...document.images].every(image=>image.complete&&image.naturalWidth>0));
+    const headingOffset = await page.getByRole('heading',{name:'Trending movies',exact:true}).evaluate(
+      heading => heading.getBoundingClientRect().top - heading.closest('main').getBoundingClientRect().top,
+    );
+    if (width < 1024) assert.ok(headingOffset >= 20 && headingOffset <= 32, 'Category heading sits just below the mobile navigation offset');
     for(const rank of [2,3]){
       const link=page.getByRole('link',{name:new RegExp(`^${rank}\\. Trending title ${rank}, Movie$`)});
       const image=link.locator('img');

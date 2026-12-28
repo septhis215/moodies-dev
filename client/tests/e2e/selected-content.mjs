@@ -5,14 +5,23 @@ import { startDetailApi } from './fixtures/detail-api.mjs';
 import { installMockTurnstile } from './fixtures/turnstile.mjs';
 
 // Run against dev:local with its LOCAL_API_URL set to http://localhost:4000/api.
-const api = await startDetailApi();
+const api = await startDetailApi(4000, { headingFixtures: true });
 const browser = await chromium.launch({ headless: true });
 const output = '../artifacts/selected-content-refresh';
 await mkdir(output, { recursive: true });
 let page;
+async function assertInlineAction(heading, action) {
+  await expect(heading).toBeVisible();
+  await expect(action).toBeVisible();
+  const [title, button] = await Promise.all([heading.boundingBox(), action.boundingBox()]);
+  assert.ok(title.x + title.width <= button.x + 1, 'Action is to the right of its heading');
+  assert.ok(button.y < title.y + title.height && button.y + button.height > title.y, 'Heading and action share a row');
+  assert.ok(button.width >= 44 && button.height >= 44, 'Action has a 44px touch target');
+}
 try {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   await installMockTurnstile(context);
+  await context.route('https://www.youtube-nocookie.com/embed/**', (route) => route.fulfill({ contentType: 'text/html', body: '<p>Trailer fixture</p>' }));
   await context.route('https://image.tmdb.org/**', async (route) => route.fulfill({ contentType: 'image/jpeg', body: await readFile(route.request().url().includes('backdrop') ? 'public/images/ironmanbg.jpg' : 'public/images/ironmanposter.jpeg') }));
   page = await context.newPage();
   const errors = [];
@@ -22,6 +31,24 @@ try {
     await page.goto('http://localhost:3000/movies/550');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('A Different Kind of Sunday');
     await expect(page.getByRole('button', { name: 'Like', exact: true })).toBeEnabled();
+    const reviews = page.getByRole('region', { name: 'Audience Reviews', exact: true });
+    const reviewHeading = reviews.getByRole('heading', { name: 'Audience Reviews' });
+    await assertInlineAction(reviewHeading, reviews.getByRole('link', { name: 'View all reviews' }));
+    await assertInlineAction(reviewHeading, reviews.getByRole('button', { name: 'Write a review' }));
+    const sorter = reviews.getByRole('button', { name: /^Sort reviews:/ });
+    await assertInlineAction(reviewHeading, sorter);
+    if (width === 320) {
+      assert.ok((await reviewHeading.boundingBox()).height <= 72, 'Review title fits in at most two lines');
+      await sorter.click();
+      const menu = page.getByRole('listbox', { name: 'Sort reviews' });
+      await expect(menu.getByRole('option', { name: 'Highest' })).toBeVisible();
+      assert.ok((await menu.boundingBox()).width >= 144, 'Compact sort button opens a readable menu');
+      await page.keyboard.press('Escape');
+    }
+    await assertInlineAction(page.getByRole('heading', { name: 'Does this fit your mood?' }), page.getByRole('link', { name: 'Read reviews', exact: true }));
+    await assertInlineAction(page.getByRole('heading', { name: 'Cast', exact: true }), page.getByRole('link', { name: 'View full cast and crew' }).first());
+    await assertInlineAction(page.getByRole('heading', { name: 'Key crew', exact: true }), page.getByRole('link', { name: 'View full cast and crew' }).last());
+    await assertInlineAction(page.getByRole('heading', { name: 'Media archive' }), page.getByRole('button', { name: 'Videos 1' }));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}`);
     await expect(page.getByRole('button', { name: 'Show all 12 providers' })).toBeVisible();
     await page.getByRole('button', { name: 'Show all 12 providers' }).click();
@@ -92,8 +119,11 @@ try {
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('http://localhost:3000/movies/551');
+  await assertInlineAction(page.getByRole('heading', { name: 'Audience Reviews' }), page.getByRole('link', { name: 'View all reviews' }));
   await page.goto('http://localhost:3000/tv/1399');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Last Light');
+  await assertInlineAction(page.getByRole('heading', { name: 'Seasons and episodes' }), page.getByRole('button', { name: /^Choose season:/ }));
   const status = page.locator('section[aria-labelledby="content-title"] [role="status"]');
   await expect(status).toContainText('12 likes');
   const startCalls = api.state.mutationCalls;

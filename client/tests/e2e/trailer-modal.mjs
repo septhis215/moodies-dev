@@ -257,8 +257,18 @@ try {
       exact: true,
     });
     const closeBox = await close.boundingBox();
-    const playerBox = await dialog.locator("iframe").boundingBox();
+    const player = dialog.locator("iframe");
+    const playerBox = await player.boundingBox();
+    const playerContainer = await player.locator("../..").boundingBox();
     const dialogBox = await dialog.boundingBox();
+    for (const edge of ["x", "y", "width", "height"]) {
+      assert.ok(Math.abs(playerBox[edge] - playerContainer[edge]) <= 1,
+        `The iframe fills the player container at ${width}px (${edge})`);
+    }
+    const titleClamp = await dialog.getByRole("heading", { level: 2 }).evaluate(
+      (heading) => getComputedStyle(heading).webkitLineClamp,
+    );
+    assert.equal(titleClamp, width < 1024 ? "3" : "none");
     assert.ok(
       closeBox.y + closeBox.height <= playerBox.y,
       "Close button overlaps player at " + width,

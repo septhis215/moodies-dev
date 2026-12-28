@@ -176,10 +176,10 @@ function SectionHeading({
   children?: ReactNode;
 }) {
   return (
-    <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <header className="mb-5 flex items-center justify-between gap-3 [&>a]:shrink-0">
       <h2
         id={id}
-        className="text-3xl font-bold leading-none text-[var(--ink)] sm:text-4xl"
+        className="min-w-0 text-3xl font-bold leading-none text-[var(--ink)] wrap-anywhere sm:text-4xl"
       >
         {title}
       </h2>

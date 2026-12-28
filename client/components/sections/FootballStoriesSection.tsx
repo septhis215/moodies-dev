@@ -136,7 +136,7 @@ export default function FootballStoriesSection() {
         <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
 
         <div className="relative p-4 sm:p-5 lg:p-6">
-          <div className="flex flex-col gap-4 border-b border-white/10 pb-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
               <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-black/35 p-1.5 shadow-2xl shadow-black/40 sm:h-24 sm:w-24 sm:rounded-lg sm:p-2">
                 <Image
@@ -168,10 +168,10 @@ export default function FootballStoriesSection() {
             <div className="flex shrink-0 items-center justify-end gap-2">
               <Link
                 href="/world-cup-docs"
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-yellow-200/40 bg-yellow-300 px-3 text-xs font-black uppercase tracking-[0.08em] text-zinc-950 shadow-lg shadow-yellow-300/20 transition hover:bg-yellow-200 sm:w-auto sm:px-4 sm:text-sm"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-yellow-200/40 bg-yellow-300 px-2 text-xs font-black uppercase tracking-[0.08em] text-zinc-950 shadow-lg shadow-yellow-300/20 transition hover:bg-yellow-200 sm:px-4 sm:text-sm"
               >
-                Matchday Shelf
-                <ArrowRight className="h-4 w-4" />
+                <span className="sr-only sm:not-sr-only">Matchday Shelf</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </div>

@@ -92,17 +92,16 @@ export default function ExtraDetails({ data, contentId }: DetailsProps) {
 
       {credits.cast.length > 0 ? (
         <div className="mt-8 sm:mt-10">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h3 className="text-xl font-bold leading-tight text-[var(--ink)] sm:text-2xl">Cast</h3>
-              <p className="mt-1 text-sm leading-6 text-[var(--ink-muted)]">
-                The performers most closely tied to the story.
-              </p>
-            </div>
-            {contentId && <Link href={creditsHref} className="ui-secondary-action leading-none rounded-full border-0 bg-[var(--surface-2)] ml-auto" aria-label="View full cast and crew">
-              Credits <Users2 size={16} aria-hidden="true" />
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-xl font-bold leading-tight text-[var(--ink)] sm:text-2xl">Cast</h3>
+            {contentId && <Link href={creditsHref} className="ui-secondary-action shrink-0 leading-none rounded-full border-0 bg-[var(--surface-2)] max-sm:w-11 max-sm:px-0" aria-label="View full cast and crew">
+              <span className="hidden sm:inline">Credits</span>
+              <Users2 size={16} aria-hidden="true" />
             </Link>}
           </div>
+          <p className="mt-1 text-sm leading-6 text-[var(--ink-muted)]">
+            The performers most closely tied to the story.
+          </p>
 
           <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 sm:hidden">
             {renderCast(mobileCast)}
@@ -144,19 +143,18 @@ export default function ExtraDetails({ data, contentId }: DetailsProps) {
 
       {keyCrew.length > 0 ? (
         <section className="mt-8 sm:mt-10" aria-labelledby="key-crew-heading">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h3 id="key-crew-heading" className="text-xl font-bold leading-tight text-[var(--ink)] sm:text-2xl">
-                Key crew
-              </h3>
-              <p className="mt-1 text-sm leading-6 text-[var(--ink-muted)]">
-                The people shaping the story.
-              </p>
-            </div>
-            {contentId && <Link href={creditsHref} className="ui-secondary-action leading-none rounded-full border-0 bg-[var(--surface-2)] ml-auto" aria-label="View full cast and crew">
-              Credits <Users2 size={16} aria-hidden="true" />
+          <div className="flex items-center justify-between gap-3">
+            <h3 id="key-crew-heading" className="text-xl font-bold leading-tight text-[var(--ink)] sm:text-2xl">
+              Key crew
+            </h3>
+            {contentId && <Link href={creditsHref} className="ui-secondary-action shrink-0 leading-none rounded-full border-0 bg-[var(--surface-2)] max-sm:w-11 max-sm:px-0" aria-label="View full cast and crew">
+              <span className="hidden sm:inline">Credits</span>
+              <Users2 size={16} aria-hidden="true" />
             </Link>}
           </div>
+          <p className="mt-1 text-sm leading-6 text-[var(--ink-muted)]">
+            The people shaping the story.
+          </p>
           <dl className="mt-5 divide-y divide-[var(--surface-border)]">
             {keyCrew.map((group) => (
               <div key={group.label} className="grid gap-2 py-4 first:pt-0 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-6">

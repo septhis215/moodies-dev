@@ -187,7 +187,7 @@ export function CategoryContent({
         </div>
       ) : null}
 
-      <div className="ui-shell pb-16 pt-24 sm:pt-32">
+      <div className="ui-shell pb-16 pt-6 lg:pt-32">
         <div className="max-w-3xl">
           <SectionHeader as="h1" title={title} description={subtitle} />
           {total > 0 ? (

@@ -1,6 +1,7 @@
 "use client";
 
 import CustomSelect from "@/components/ui/custom-select";
+import SectionHeader from "@/components/ui/SectionHeader";
 
 import { ChevronDown, ChevronUp, Eye, Star, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -70,12 +71,12 @@ export default function TvSeasonsEpisodes({ seasons, className = "" }: Props) {
 
   return (
     <section className={`ui-shell scroll-mt-24 py-8 sm:py-10 ${className}`} aria-labelledby="seasons-heading">
-      <header className="mb-5 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 id="seasons-heading" className="text-3xl font-bold leading-none text-[var(--ink)] sm:text-4xl">Seasons and episodes</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--ink-muted)]">Choose a season. Open an episode for its story and details.</p>
-        </div>
-        {season && (
+      <SectionHeader
+        className="mb-5 sm:mb-8"
+        id="seasons-heading"
+        title="Seasons and episodes"
+        description="Choose a season. Open an episode for its story and details."
+        action={season && (
           <CustomSelect
             label="Choose season"
             value={season.season_number}
@@ -86,10 +87,10 @@ export default function TvSeasonsEpisodes({ seasons, className = "" }: Props) {
               setEpisodeNumber(null);
             }}
             options={orderedSeasons.map((item) => ({ value: item.season_number, label: seasonLabel(item) }))}
-            widthClass="w-full sm:w-56"
+            widthClass="w-32 sm:w-56"
           />
         )}
-      </header>
+      />
 
       {season ? (
         <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">

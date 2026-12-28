@@ -173,7 +173,7 @@ export default function CommunityForum() {
           <span aria-current="page">Community</span>
         </nav>
         <div className={styles.hero}>
-          <div className="flex min-w-0 max-w-xl items-center gap-4">
+          <div className="flex min-w-0 max-w-xl items-center gap-2 sm:gap-4">
             <div className="min-w-0">
               <h1 className="text-3xl font-bold leading-none text-[var(--ink)] sm:text-4xl">
                 Community
@@ -188,7 +188,7 @@ export default function CommunityForum() {
               width={64}
               height={64}
               sizes="64px"
-              className="h-16 w-16 shrink-0 object-contain"
+              className="h-12 w-12 shrink-0 object-contain sm:h-16 sm:w-16"
             />
           </div>
           <button
@@ -201,15 +201,15 @@ export default function CommunityForum() {
             }
             aria-expanded={composing}
             aria-controls="new-topic"
-            className="ui-primary-action shrink-0"
+            className="ui-primary-action shrink-0 max-sm:w-11 max-sm:self-start max-sm:px-0"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Start a discussion
+            <span className="sr-only sm:not-sr-only">Start a discussion</span>
           </button>
         </div>
       </header>
-      <div className="ui-shell grid items-start gap-6 py-6 sm:py-8 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8">
-        <div className="min-w-0 space-y-5">
+      <div className="ui-shell grid items-start gap-8 py-6 sm:gap-6 sm:py-8 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8">
+        <div className="min-w-0 space-y-6 sm:space-y-5">
           <nav aria-label="Discussion views" className={styles.views}>
             {views.map(({ key, label, mobileLabel, icon: Icon }) => (
               <Link
@@ -273,10 +273,10 @@ export default function CommunityForum() {
           )}
           <section
             aria-labelledby="community-heading"
-            className="min-w-0 space-y-4"
+            className="min-w-0 space-y-5 sm:space-y-4"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
                 <h2
                   ref={headingRef}
                   tabIndex={-1}
@@ -291,11 +291,11 @@ export default function CommunityForum() {
                     : "What's happening around Moodies."}
                 </p>
               </div>
-              <div className="flex items-center gap-3 text-sm text-[var(--ink-muted)]">
-                <span>Sort by</span>
+              <div className="flex shrink-0 items-center gap-3 text-sm text-[var(--ink-muted)]">
+                <span className="hidden sm:inline">Sort by</span>
                 <CustomSelect
                   label="Sort discussions"
-                  widthClass="w-44 max-w-full"
+                  widthClass="w-32 sm:w-44"
                   value={sort}
                   onChange={(value) =>
                     router.push(destination({ sort: value }), {
@@ -313,7 +313,7 @@ export default function CommunityForum() {
               onSubmit={findTopics}
               role="search"
               aria-label="Search community discussions"
-              className="flex items-center gap-2 border-b border-[var(--surface-border)] px-3 py-2 sm:px-4"
+              className="flex min-w-0 items-center gap-2 border border-[var(--surface-border)] px-3 py-2 max-sm:rounded-lg max-sm:bg-[var(--surface-1)] sm:border-x-0 sm:border-t-0 sm:px-4"
             >
               <Search
                 className="h-4 w-4 shrink-0 text-[var(--ink-muted)]"
@@ -330,7 +330,7 @@ export default function CommunityForum() {
                 defaultValue={search}
                 maxLength={100}
                 placeholder="Search discussions..."
-                className="min-h-12 w-full min-w-0 bg-transparent px-2 py-3 text-base text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus-visible:outline-2 focus-visible:outline-[var(--brand-coral-strong)]"
+                className="min-h-12 min-w-0 flex-1 bg-transparent py-3 text-base text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus-visible:outline-2 focus-visible:outline-[var(--brand-coral-strong)] sm:px-2"
               />
               <button type="submit" className="ui-secondary-action">
                 Search
@@ -356,7 +356,7 @@ export default function CommunityForum() {
                 Checking your sign-in...
               </p>
             ) : needsSignIn ? (
-              <div className="space-y-4 p-6">
+              <div className="space-y-4 p-6 max-sm:rounded-lg max-sm:border max-sm:border-[var(--surface-border)] max-sm:bg-[var(--surface-1)]">
                 <p className="text-sm leading-6 text-[var(--ink-muted)]">
                   Sign in to see the discussions you have started.
                 </p>
@@ -451,7 +451,7 @@ export default function CommunityForum() {
                           id={`topic-${post.id}`}
                           className={`${styles.topic} group scroll-mt-28`}
                         >
-                          <div className="mb-3 flex min-w-0 items-center gap-3">
+                          <div className="mb-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
                             <CommunityAvatar user={post.user} />
                             <div className="min-w-0 flex-1 text-xs leading-5 text-[var(--ink-muted)]">
                               <Link
@@ -482,7 +482,7 @@ export default function CommunityForum() {
                               {post.title}
                             </Link>
                           </h3>
-                          <p className="mt-1 line-clamp-2 text-sm leading-6 text-[var(--ink-muted)] [overflow-wrap:anywhere]">
+                          <p className="mt-1 line-clamp-3 text-sm leading-6 text-[var(--ink-muted)] [overflow-wrap:anywhere] sm:line-clamp-2">
                             {post.content}
                           </p>
                           <div className={styles.topicFooter}>
@@ -531,7 +531,7 @@ export default function CommunityForum() {
             </nav>
           )}
         </div>
-        <aside className="min-w-0 space-y-6">
+        <aside className="min-w-0 space-y-6 max-sm:border-t max-sm:border-[var(--surface-border)] max-sm:pt-6">
           {!composing && !search && filter === "all" && page === 1 && (
             <section
               aria-labelledby="conversation-starters-heading"

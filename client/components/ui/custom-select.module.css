@@ -33,8 +33,15 @@
 .trigger[aria-expanded="true"] {
   border-color: var(--ink-muted);
 }
-.trigger[aria-expanded="true"] svg {
+.trigger[aria-expanded="true"] svg:last-child {
   transform: rotate(180deg);
+}
+@media (width < 640px) {
+  .iconTrigger {
+    width: 2.75rem;
+    justify-content: center;
+    padding-inline: 0;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .trigger svg { transition: transform 160ms ease; }

@@ -242,7 +242,7 @@ export default function TrailerModal({
                   <div className="relative z-10 flex min-w-0 flex-1 flex-col">
                     <h2
                       id="trailer-modal-title"
-                      className="text-2xl font-bold leading-none text-[var(--ink)] [overflow-wrap:anywhere] sm:text-3xl"
+                      className="line-clamp-3 text-xl font-bold leading-tight text-[var(--ink)] [overflow-wrap:anywhere] sm:text-2xl lg:line-clamp-none lg:text-3xl lg:leading-none"
                     >
                       {trailer.title}
                     </h2>

@@ -499,6 +499,16 @@ try {
     await touchPage.getByRole("button", { name: /^Sort discussions:/ }).tap();
     await touchPage.getByRole("option", { name: "Most replies", exact: true }).tap();
     await touchPage.waitForURL(/sort=most-replies/);
+    const views = touchPage.getByRole("navigation", { name: "Discussion views" });
+    await views.getByRole("link", { name: "Yours", exact: true }).tap();
+    await touchPage.getByRole("heading", { name: "Your discussions", exact: true }).waitFor();
+    await touchPage.getByRole("link", { name: "A useful community idea", exact: true }).waitFor();
+    assert.equal(await views.getByRole("link", { name: "Yours", exact: true }).getAttribute("aria-current"), "page");
+    for (const view of await views.getByRole("link").all()) {
+      const { width, height } = await view.boundingBox();
+      assert.ok(width >= 44 && height >= 44, "Discussion filters have room for touch");
+    }
+    assert.ok(await touchPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   } finally {
     await touchContext.close();
   }
@@ -567,6 +577,10 @@ try {
         (await page.locator("main > header").boundingBox()).height < 350,
         `Community introduction is too tall at ${width}px`,
       );
+      const cards = topics.locator(":scope > li");
+      const firstCard = await cards.nth(0).boundingBox();
+      const secondCard = await cards.nth(1).boundingBox();
+      assert.ok(secondCard.y - firstCard.y - firstCard.height >= 12, "Mobile topic cards have space between them");
     }
     assert.ok(
       await page.evaluate(

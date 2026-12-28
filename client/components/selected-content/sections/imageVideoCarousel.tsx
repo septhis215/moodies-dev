@@ -1,7 +1,7 @@
 "use client";
 
 import SectionHeader from "@/components/ui/SectionHeader";
-import { ChevronLeft, ChevronRight, Expand, Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand, Image as ImageIcon, Images, Play, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TmdbImage as Image } from "@/components/ui/TmdbImage";
 import { tmdbImage } from "@/lib/tmdb";
@@ -21,6 +21,7 @@ type VideoItem = {
 };
 
 type Tab = "posters" | "backdrops" | "videos";
+const tabIcons = { posters: ImageIcon, backdrops: Images, videos: Play };
 
 const youtubeThumb = (key: string) =>
   `https://img.youtube.com/vi/${key}/hqdefault.jpg`;
@@ -130,35 +131,35 @@ export default function ImageVideoCarousel({
       className="ui-shell scroll-mt-24 py-8 sm:py-10"
       aria-labelledby="media-archive-heading"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <SectionHeader id="media-archive-heading" eyebrow="Gallery" title="Media archive" />
-
-        <div className="flex items-center gap-3 text-xs text-[var(--ink-muted)]">
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Media type">
-            {(["posters", "backdrops", "videos"] as Tab[]).map((tab) =>
-              counts[tab] > 0 ? (
+      <SectionHeader id="media-archive-heading" eyebrow="Gallery" title="Media archive" action={
+        <div className="flex gap-1 text-[var(--ink-muted)]" role="group" aria-label="Media type">
+            {(Object.keys(tabIcons) as Tab[]).map((tab) => {
+              const Icon = tabIcons[tab];
+              const label = `${tab[0].toUpperCase()}${tab.slice(1)} ${counts[tab]}`;
+              return counts[tab] > 0 ? (
                 <button
                   key={tab}
                   type="button"
+                  aria-label={label}
                   aria-pressed={activeTab === tab}
                   onClick={() => {
                     setActiveTab(tab);
                     setSelectedIndex(0);
                     setLightboxOpen(false);
                   }}
-                  className={`min-h-11 rounded-t-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-coral)] ${
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-t-lg px-2 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-coral)] sm:px-3 ${
                     activeTab === tab
                       ? "border-b-2 border-brand-coral-strong text-[var(--ink)]"
                       : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
                   }`}
                 >
-                  {tab[0].toUpperCase() + tab.slice(1)} {counts[tab]}
+                  <Icon className="h-4 w-4 sm:hidden" aria-hidden="true" />
+                  <span className="hidden sm:inline">{label}</span>
                 </button>
-              ) : null,
-            )}
-          </div>
+              ) : null;
+            })}
         </div>
-      </div>
+      } />
 
       <div
         className={`mt-6 grid min-w-0 items-start gap-4 ${

@@ -85,13 +85,13 @@ export default function MoodNightPreview() {
   const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral-strong)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface-0)]";
   return <section ref={sectionRef} id="your-moods" className="scroll-mt-24 bg-[var(--surface-0)]" aria-labelledby="mood-shelf-heading">
     <div className="ui-shell py-8 sm:py-10 lg:py-8">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <div>
+      <header className="mb-5 flex items-center justify-between gap-3 sm:gap-6">
+        <div className="min-w-0">
           <p className="ui-kicker">Choose by mood</p>
           <h2 id="mood-shelf-heading" className="mt-2 text-3xl font-bold leading-none text-[var(--ink)] sm:text-4xl">What kind of night is this?</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--ink-muted)]">Pick a feeling. Find a story for tonight.</p>
         </div>
-        <Link href="/moods" className={`hidden min-h-11 items-center gap-2 rounded-sm text-sm font-semibold text-[var(--brand-coral-strong)] sm:inline-flex ${focus}`}>Explore the mood wheel <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+        <Link href="/moods" className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-sm text-sm font-semibold text-[var(--brand-coral-strong)] ${focus}`}><span className="sr-only sm:not-sr-only">Explore the mood wheel</span> <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
       </header>
       <div className={styles.layout}>
         <div className={styles.choices} role="group" aria-label="Choose a mood">
@@ -153,7 +153,6 @@ export default function MoodNightPreview() {
           </div>
         </div>
       </div>
-      <Link href="/moods" className={`mt-5 flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-[var(--surface-border)] bg-[var(--surface-1)] px-4 text-sm font-semibold text-[var(--brand-coral-strong)] sm:hidden ${focus}`}>Explore the mood wheel <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
     </div>
   </section>;
 }

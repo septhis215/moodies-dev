@@ -750,12 +750,12 @@ export default function AllReviews({
 
       {/* ── Controls bar ── */}
       <section className="ui-shell pt-6 pb-4 sm:pt-8" aria-labelledby="all-reviews-heading">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-          <div>
+        <div className="mb-5">
+          <div className="flex items-center justify-between gap-3">
             <h2 id="all-reviews-heading" className="text-3xl font-bold leading-none text-[var(--ink)] sm:text-4xl">Audience Reviews</h2>
-            <p className="mt-2 text-sm leading-6 text-[var(--ink-muted)]" role="status">{filteredAndSorted.length} review{filteredAndSorted.length === 1 ? "" : "s"}{searchQuery && ` for “${searchQuery}”`}</p>
+            {localReviews.length > 0 ? <button type="button" onClick={openWriteModal} className="ui-primary-action shrink-0 rounded-full shadow-none leading-none hover:translate-y-0 max-sm:w-11 max-sm:px-0" aria-label="Write a review"><span className="hidden sm:inline">Write</span> <PenSquare className="h-4 w-4" aria-hidden="true" /></button> : null}
           </div>
-          {localReviews.length > 0 ? <button type="button" onClick={openWriteModal} className="ui-primary-action rounded-full shadow-none leading-none hover:translate-y-0" aria-label="Write a review">Write <PenSquare className="h-4 w-4" aria-hidden="true" /></button> : null}
+          <p className="mt-2 text-sm leading-6 text-[var(--ink-muted)]" role="status">{filteredAndSorted.length} review{filteredAndSorted.length === 1 ? "" : "s"}{searchQuery && ` for “${searchQuery}”`}</p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           {/* Search */}

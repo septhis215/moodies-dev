@@ -1125,8 +1125,8 @@ export default function ProfilePage() {
           {tab === "reviews" && (
             <div>
               {/* Header row */}
-              <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
+              <div className="mb-5 flex items-center justify-between gap-2 sm:gap-3">
+                <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <div className="h-0.5 w-6 bg-[var(--brand-coral)]" />
                     <span className="ui-kicker">
@@ -1138,7 +1138,7 @@ export default function ProfilePage() {
                   </h2>
                 </div>
                 {/* Movie / TV filter tabs */}
-                <div role="group" aria-label="Filter your reviews" className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                <div role="group" aria-label="Filter your reviews" className="flex shrink-0 items-center gap-1 sm:gap-2">
                   {(["all", "MOVIE", "TV"] as const).map((f) => {
                     const label =
                       f === "all"
@@ -1159,11 +1159,11 @@ export default function ProfilePage() {
                           setReviewTypeFilter(f);
                           setReviewsVisible(3);
                         }}
-                        className="ui-filter-chip flex-1 whitespace-nowrap sm:flex-none"
+                        className="ui-filter-chip min-h-11 min-w-11 whitespace-nowrap max-sm:px-2"
                       >
-                        {label}
+                        {f === "TV" ? <><span className="sm:hidden" aria-hidden="true">TV</span><span className="sr-only sm:not-sr-only">{label}</span></> : label}
                         <span
-                          className="tabular-nums text-[var(--ink-muted)]"
+                          className="sr-only tabular-nums text-[var(--ink-muted)] sm:not-sr-only"
                         >
                           {count}
                         </span>

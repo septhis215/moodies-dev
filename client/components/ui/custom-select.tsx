@@ -9,7 +9,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Check } from "lucide-react";
+import { ChevronDown, Check, type LucideIcon } from "lucide-react";
 import styles from "./custom-select.module.css";
 
 type Option<T> = { label: string; value: T };
@@ -20,6 +20,7 @@ export interface CustomSelectProps<T extends string | number> {
   label?: string;
   widthClass?: string;
   showLabel?: boolean;
+  mobileIcon?: LucideIcon;
 }
 
 export default function CustomSelect<T extends string | number>({
@@ -29,6 +30,7 @@ export default function CustomSelect<T extends string | number>({
   label,
   widthClass = "w-48",
   showLabel = false,
+  mobileIcon: MobileIcon,
 }: CustomSelectProps<T>) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<CSSProperties>({
@@ -51,7 +53,8 @@ export default function CustomSelect<T extends string | number>({
     function place() {
       const rect = triggerRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const width = Math.min(rect.width, window.innerWidth - 16);
+      const minWidth = MobileIcon && window.matchMedia("(width < 640px)").matches ? 144 : 0;
+      const width = Math.min(Math.max(rect.width, minWidth), window.innerWidth - 16);
       const below = window.innerHeight - rect.bottom - 14;
       const above = rect.top - 14;
       const height = Math.min(popupRef.current?.scrollHeight ?? 256, 256);
@@ -98,7 +101,7 @@ export default function CustomSelect<T extends string | number>({
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
-  }, [open, options.length, selectedIndex]);
+  }, [MobileIcon, open, options.length, selectedIndex]);
 
   function optionKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let next = index;
@@ -148,7 +151,7 @@ export default function CustomSelect<T extends string | number>({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
-        className={styles.trigger}
+        className={`${styles.trigger} ${MobileIcon ? styles.iconTrigger : ""}`}
         onClick={() => {
           typeahead.current = { text: "", time: 0 };
           setOpen((current) => !current);
@@ -161,10 +164,11 @@ export default function CustomSelect<T extends string | number>({
           }
         }}
       >
-        <span className="min-w-0 flex-1">
+        {MobileIcon && <MobileIcon className="size-4 shrink-0 sm:hidden" aria-hidden="true" />}
+        <span className={`min-w-0 flex-1 ${MobileIcon ? "sr-only sm:not-sr-only" : ""}`}>
           {selected?.label ?? "Choose an option"}
         </span>
-        <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <ChevronDown className={`h-4 w-4 shrink-0 ${MobileIcon ? "hidden sm:block" : ""}`} aria-hidden="true" />
       </button>
       {open &&
         createPortal(

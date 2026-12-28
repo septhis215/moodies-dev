@@ -239,6 +239,13 @@ try {
           1,
           "Only one player may be mounted",
         );
+        const player = page.locator("iframe");
+        const playerBox = await player.boundingBox();
+        const stageBox = await player.locator("../..").boundingBox();
+        for (const dimension of ["x", "y", "width", "height"]) {
+          assert.ok(Math.abs(playerBox[dimension] - stageBox[dimension]) <= 1,
+            `${path} player fills its stage at ${width}px (${dimension})`);
+        }
         const before = await page.evaluate(() => window.__yt.created);
         await page
           .getByRole("button", { name: "Turn sound on", exact: true })
