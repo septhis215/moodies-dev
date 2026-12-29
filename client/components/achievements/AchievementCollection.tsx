@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Award, Check, RefreshCw } from "lucide-react";
+import { ArrowUpRight, Award, RefreshCw } from "lucide-react";
 import { BadgeMascot } from "@/components/ui/BadgeMascot";
 import CustomSelect from "@/components/ui/custom-select";
 import { resolveBadgeMascot } from "@/lib/badge-mascots";
@@ -33,36 +33,35 @@ function AchievementCard({ row }: { row: AchievementRow }) {
   return (
     <article
       tabIndex={0}
-      className={`ui-panel group relative flex min-w-0 flex-col items-center gap-2 overflow-hidden p-3 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-coral-strong)] ${unlocked ? "border-[var(--brand-coral)]/40" : ""}`}
+      className="group relative flex min-w-0 flex-col items-center gap-2 overflow-hidden rounded-xl p-3 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-coral-strong)]"
     >
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 top-0 h-36 ${unlocked ? "bg-[radial-gradient(circle_at_50%_25%,color-mix(in_srgb,var(--brand-gold)_30%,transparent),transparent_70%)]" : "bg-[radial-gradient(circle_at_50%_25%,var(--surface-2),transparent_70%)]"}`}
+      />
       {mascot ? (
         <BadgeMascot
           name={mascot}
-          className={`h-14 w-14 shrink-0 ${unlocked ? "" : "opacity-65 grayscale"}`}
-          sizes="56px"
+          className={`relative h-24 w-24 shrink-0 [mask-image:linear-gradient(to_bottom,black_84%,transparent)] drop-shadow-[0_10px_14px_rgba(0,0,0,0.45)] ${unlocked ? "" : "opacity-70 grayscale"}`}
+          sizes="96px"
         />
       ) : (
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-[var(--surface-2)]">
+        <span className="relative grid h-24 w-24 shrink-0 place-items-center [mask-image:linear-gradient(to_bottom,black_84%,transparent)]">
           <Award
-            className="h-7 w-7 text-[var(--brand-gold)]"
+            className="h-12 w-12 text-[var(--brand-gold)]"
             aria-hidden="true"
           />
         </span>
       )}
-      <h3 className="line-clamp-2 text-sm font-bold leading-tight text-[var(--ink)]">
+      <h3 className="relative line-clamp-2 text-sm font-bold leading-tight text-[var(--ink)]">
         {row.badge?.badgeName || row.achievement.title}
       </h3>
-      <span className="text-xs font-semibold text-[var(--ink-muted)]">
-        {unlocked ? (
-          <span className="inline-flex items-center gap-1 text-[var(--brand-coral-strong)]">
-            <Check className="h-3 w-3" aria-hidden="true" />
-            Earned
-          </span>
-        ) : revoked ? (
-          "Withdrawn"
-        ) : (
-          row.badge?.rarity || "Milestone"
-        )}
+      <span className="sr-only">
+        {unlocked
+          ? "Earned"
+          : revoked
+            ? "Withdrawn"
+            : row.badge?.rarity || "Milestone"}
       </span>
       <div
         role="progressbar"
@@ -70,28 +69,28 @@ function AchievementCard({ row }: { row: AchievementRow }) {
         aria-valuemin={0}
         aria-valuemax={row.achievement.requiredCount}
         aria-valuenow={current}
-        className="h-1 w-full overflow-hidden rounded-full bg-[var(--surface-2)]"
+        className="relative h-1 w-full overflow-hidden rounded-full bg-[var(--surface-2)]"
       >
         <div
           style={{ width: `${percent}%` }}
           className="h-full rounded-full bg-[var(--brand-coral)]"
         />
       </div>
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--surface-2)] p-3 opacity-0 transition-opacity duration-150 motion-reduce:transition-none group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
-        <p className="text-xs leading-5 text-[var(--ink-muted)]">
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-[var(--surface-2)] p-3.5 opacity-0 transition-opacity duration-150 motion-reduce:transition-none group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
+        <p className="text-sm font-medium leading-5 text-[var(--ink)]">
           {row.achievement.description}
         </p>
         {revoked ? (
-          <p className="text-xs leading-5 text-[var(--ink-muted)]">
+          <p className="text-sm font-medium leading-5 text-[var(--ink)]">
             This award was withdrawn after a review.
           </p>
         ) : !unlocked && (
           <Link
             href={action.href}
-            className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[var(--brand-coral-strong)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--brand-coral)]"
+            className="inline-flex min-h-9 items-center gap-1 text-sm font-bold text-[var(--brand-coral-strong)] underline decoration-1 underline-offset-2 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-[var(--brand-coral)]"
           >
             {action.label}
-            <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         )}
       </div>
@@ -167,7 +166,7 @@ export default function AchievementCollection({
           {[0, 1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="moodies-skeleton h-36 rounded-xl motion-reduce:animate-none"
+              className="moodies-skeleton h-40 rounded-xl motion-reduce:animate-none"
             />
           ))}
         </div>
@@ -242,8 +241,8 @@ export default function AchievementCollection({
           )}
           {shown.length ? (
             <div className={compact && shown.length > 1
-              ? "grid auto-cols-[min(60%,11rem)] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain snap-x snap-proximity pb-2 [&>*]:snap-start sm:auto-cols-[minmax(9rem,1fr)]"
-              : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"}>
+              ? "grid auto-cols-[min(60%,11rem)] grid-flow-col gap-x-3 gap-y-5 overflow-x-auto overscroll-x-contain snap-x snap-proximity pb-2 [&>*]:snap-start sm:auto-cols-[minmax(9rem,1fr)]"
+              : "grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"}>
               {(compact ? shown.slice(0, 3) : shown).map((row) => (
                 <AchievementCard key={row.achievement.key} row={row} />
               ))}
