@@ -23,7 +23,7 @@ import {
   Pencil,
   LogOut,
   Star,
-  TrendingUp,
+  ArrowUpRight,
   Search,
   Filter,
   Grid,
@@ -45,8 +45,18 @@ import { fetchMediaSummary, type MediaSummary } from "@/lib/mediaApi";
 import { BadgeMascot } from "@/components/ui/BadgeMascot";
 import { MediaCard, MediaCardSkeleton } from "@/components/ui/MediaCard";
 import RatingBadge from "@/components/ui/rating-badge";
+import { ProfileMasthead, ProfileStats } from "./ProfileLayout";
+import styles from "./profile-layout.module.css";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://dev.api.moodies.tech/api";
+const DEFAULT_DISCLOSURE: ProfileDisclosure = {
+  profileInfo: true,
+  watchlist: false,
+  liked: false,
+  reviews: true,
+  badges: true,
+  recentActivity: true,
+};
 const MASCOT_SRC = "/images/moodies-mascot.png";
 const PUBLIC_IMAGE_PATH_PATTERN =
   /^\/images\/.+\.(?:png|jpe?g|webp|gif|svg)(?:[?#].*)?$/i;
@@ -179,7 +189,7 @@ export default function ProfilePage() {
   const [reviews, setReviews] = useState<UserReview[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const achievementState = useAchievements();
-  const achievements = achievementState.data?.achievements || [];
+
   const [reviewsVisible, setReviewsVisible] = useState(3);
   const [cardReviewsVisible, setCardReviewsVisible] = useState<
     Record<string, number>
@@ -193,14 +203,7 @@ export default function ProfilePage() {
   const [profileUsername, setProfileUsername] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
-  const [disclosure, setDisclosure] = useState({
-    profileInfo: true,
-    watchlist: true,
-    liked: false,
-    reviews: true,
-    badges: true,
-    recentActivity: true,
-  });
+  const [disclosure, setDisclosure] = useState(DEFAULT_DISCLOSURE);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -491,47 +494,21 @@ export default function ProfilePage() {
   }, [tmdbItems]);
 
   const reviewCount = reviews.length;
-  const profilePersona = useMemo(() => {
-    if (totalCount === 0 && reviewCount === 0) {
-      return {
-        title: "Fresh Explorer",
-        detail: "Start saving and reviewing titles to shape your Moodies read.",
-        signal: "New taste profile",
-      };
-    }
-    if (seriesCount > movieCount * 1.2) {
-      return {
-        title: "Arc Follower",
-        detail:
-          "Your profile leans toward long-form stories and season-to-season payoff.",
-        signal: `${seriesCount} series saved`,
-      };
-    }
-    if (movieCount > seriesCount * 1.2) {
-      return {
-        title: "Momentum Seeker",
-        detail:
-          "You move through films with pace and build a watchlist around quick emotional hits.",
-        signal: `${movieCount} movies saved`,
-      };
-    }
-    if (averageRating >= 8) {
-      return {
-        title: "Joy Hunter",
-        detail:
-          "Your saved titles skew toward crowd-pleasers and confident picks.",
-        signal: `${averageRating.toFixed(1)} avg TMDB score`,
-      };
-    }
-    return {
-      title: "Mood Cartographer",
-      detail:
-        "Your taste is balanced across movies and TV, with room for mood-led discovery.",
-      signal: `${totalCount} saved titles`,
-    };
-  }, [averageRating, movieCount, reviewCount, seriesCount, totalCount]);
+  const displayName = user?.name || user?.username || "Your profile";
+  const savedDisclosure = user?.disclosure ?? DEFAULT_DISCLOSURE;
+  const artwork = [
+    ...tmdbItems.map((item) => ({ backdrop: item.backdrop_path, poster: item.poster_path })),
+    ...reviews.map((review) => ({ poster: review.tmdbPoster })),
+  ];
 
-  const unlockedAchievementRows = achievements.filter((row) => row.progress.unlocked);
+  function openProfileEditor() {
+    setProfileName(user?.name ?? user?.username ?? "");
+    setProfileUsername(user?.username ?? "");
+    setDisclosure(savedDisclosure);
+    setProfileError(null);
+    setEditOpen(true);
+  }
+
   const disclosureItems = [
     ["profileInfo", "Profile info"],
     ["watchlist", "Watchlist"],
@@ -540,21 +517,6 @@ export default function ProfilePage() {
     ["badges", "Badges"],
     ["recentActivity", "Recent activity"],
   ] as const;
-  const visibleDisclosureCount = disclosureItems.filter(
-    ([key]) => disclosure[key],
-  ).length;
-  const profileCompletion = Math.round(
-    ([
-      Boolean(user?.name),
-      Boolean(user?.username),
-      Boolean(user?.avatarUrl),
-      totalCount > 0,
-      reviewCount > 0,
-      unlockedAchievementRows.length > 0,
-    ].filter(Boolean).length /
-      6) *
-      100,
-  );
   const isBanned =
     !!user?.reviewBannedUntil && new Date(user.reviewBannedUntil) > new Date();
   const bannedUntil = user?.reviewBannedUntil
@@ -634,289 +596,129 @@ export default function ProfilePage() {
   if (!isAuthenticated) {
     return (
       <main className="min-h-screen bg-[var(--surface-0)] text-[var(--ink)]">
-        <div className="ui-shell flex min-h-[72vh] items-center justify-center py-12 text-center">
-          <section className="max-w-md" aria-labelledby="profile-sign-in-title">
-            <div className="relative mx-auto h-20 w-20">
-              <Image
-                src={MASCOT_SRC}
-                alt=""
-                fill
-                sizes="80px"
-                className="object-contain"
-                priority
-              />
-            </div>
-            <p className="ui-kicker mt-5">Your Moodies profile</p>
-            <h1
-              id="profile-sign-in-title"
-              className="mt-3 text-4xl font-bold leading-none text-[var(--ink)] sm:text-5xl"
-            >
-              Your taste deserves a home
-            </h1>
-            <p className="mt-4 text-sm leading-6 text-[var(--ink-muted)]">
-              Sign in to see your watchlist, reviews, achievements, and the
-              personality your picks are building.
-            </p>
-            <Link href="/auth/login" className="ui-primary-action mt-6 inline-flex">
-              Sign in to Moodies
-            </Link>
-          </section>
-        </div>
+        <ProfileMasthead
+          headingId="profile-sign-in-title"
+          label="Your Moodies profile"
+          title="Your profile"
+          mascot={MASCOT_SRC}
+          details={<p>Sign in to save titles, write reviews, and build your collection.</p>}
+          actions={<Link href="/auth/login" className="ui-primary-action">Sign in to Moodies</Link>}
+        />
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[var(--surface-0)] bg-[radial-gradient(circle_at_12%_0%,rgba(233,79,55,0.12),transparent_26rem)] pb-14 text-[var(--ink)]">
-      <div className="ui-shell py-5 sm:py-10 lg:pt-[calc(3rem+6rem)]">
-        <section className="relative mb-5 overflow-hidden rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-1)] p-4 shadow-2xl shadow-black/10 sm:mb-6 sm:p-7 lg:p-8" aria-labelledby="profile-heading">
-          <div className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full bg-[var(--brand-coral)]/10 blur-3xl" />
-          <div className="relative flex items-start gap-4 sm:items-center sm:gap-6">
-            <div className="relative flex-shrink-0">
-              <button
-                type="button"
-                onClick={() => user?.avatarUrl && setAvatarLightbox(true)}
-                aria-label={user?.avatarUrl ? "View profile avatar" : undefined}
-                disabled={!user?.avatarUrl}
-                className="relative h-[4.75rem] w-[4.75rem] overflow-hidden rounded-2xl bg-[var(--surface-2)] ring-1 ring-[var(--surface-border)] transition-[box-shadow,transform] hover:scale-[1.02] hover:ring-[var(--brand-coral)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral)] disabled:cursor-default sm:h-28 sm:w-28"
-              >
-                {user?.avatarUrl ? (
-                  <Image
-                    src={user.avatarUrl}
-                    alt="Profile avatar"
-                    fill
-                    sizes="(max-width: 640px) 72px, 112px"
-                    className="object-cover"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-[var(--brand-coral)] text-3xl font-extrabold text-white sm:text-5xl">
-                    {(user?.name || "U")[0]}
-                  </div>
-                )}
-              </button>
-              <span className="absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center rounded-full border-4 border-[var(--surface-1)] bg-[var(--brand-coral)] text-xs font-extrabold text-white shadow-lg">
-                {profileCompletion}
-              </span>
-            </div>
+    <main className="min-h-screen bg-[var(--surface-0)] text-[var(--ink)]">
+      <ProfileMasthead
+        headingId="profile-heading"
+        label="Your Moodies profile"
+        title={displayName}
+        artwork={artwork}
+        mascot={MASCOT_SRC}
+        avatar={user?.avatarUrl ? (
+          <button type="button" className={styles.avatar} aria-label="View profile avatar" onClick={() => setAvatarLightbox(true)}>
+            <Image src={user.avatarUrl} alt="" fill sizes="(max-width: 639px) 60px, 96px" className="object-cover" referrerPolicy="no-referrer" />
+          </button>
+        ) : (
+          <span aria-hidden="true" className={styles.avatar}>{Array.from(displayName)[0]?.toUpperCase()}</span>
+        )}
+        details={
+          <>
+            {user?.username && <p className="wrap-anywhere">@{user.username}</p>}
+            {isBanned && <p className="text-[var(--brand-gold)]">Review access suspended until {bannedUntil?.toLocaleDateString()}</p>}
+          </>
+        }
+        actions={
+          <>
+            <button type="button" className="ui-primary-action gap-2" onClick={openProfileEditor}>
+              <Pencil size={16} aria-hidden="true" /> Edit profile
+            </button>
+            {user?.id && (
+              <Link href={`/profile/${user.id}`} className="ui-secondary-action gap-1.5">
+                View public profile <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            )}
+          </>
+        }
+      />
 
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <p className="ui-kicker">{profilePersona.title}</p>
-                {isBanned && (
-                  <span className="text-xs font-semibold text-[var(--brand-gold)]">
-                    Banned until {bannedUntil?.toLocaleDateString()}
-                  </span>
-                )}
-              </div>
-              <h1 id="profile-heading" className="mt-2 break-words text-4xl font-bold leading-none text-[var(--ink)] sm:text-5xl lg:text-6xl">
-                {user?.name || user?.username || "Your Profile"}
-              </h1>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[var(--ink-muted)]">
-                <span>@{user?.username ?? "user"}</span>
-                <span aria-hidden="true">·</span>
-                <span>{profileCompletion}% complete</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="relative mt-6 grid gap-4 border-t border-[var(--surface-border)] pt-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
-            <div className="flex min-w-0 items-center gap-3 rounded-xl bg-[var(--surface-2)]/70 p-3.5 sm:max-w-2xl">
-              <div className="relative h-12 w-12 flex-shrink-0">
-                <Image src={MASCOT_SRC} alt="" fill sizes="44px" className="object-contain" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium leading-5 text-[var(--ink)]">
-                  {profilePersona.detail}
-                </p>
-                <p className="mt-1 text-xs font-semibold text-[var(--brand-coral-strong)]">
-                  {profilePersona.signal}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-              <button
-                className="ui-primary-action inline-flex min-h-11 items-center gap-2"
-                onClick={() => {
-                  setProfileName(user?.name ?? user?.username ?? "");
-                  setProfileUsername(user?.username ?? "");
-                  setProfileError(null);
-                  setEditOpen(true);
-                }}
-              >
-                <Pencil className="h-4 w-4" />
-                Edit profile
-              </button>
-              {user?.id && (
-                <Link
-                  href={`/profile/${user.id}`}
-                  className="ui-secondary-action inline-flex min-h-11 items-center"
-                >
-                  View public profile
-                </Link>
-              )}
-              <button
-                className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-[var(--ink-muted)] transition-colors hover:bg-white/5 hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral)]"
-                onClick={async () => {
-                  try {
-                    await logout();
-                    window.location.href = "/";
-                  } catch { /* AuthProvider displays the recoverable logout error. */ }
-                }}
-              >
-                <LogOut className="h-4 w-4" />
-                Log out
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section
-          aria-label="Profile statistics"
-          className="mb-5 grid grid-cols-2 gap-3 sm:mb-6 lg:grid-cols-4"
-        >
-          <StatCard
-            label="Movies"
-            value={movieCount}
-            icon={<Film className="w-4 h-4 sm:w-5 sm:h-5" />}
-          />
-          <StatCard
-            label="TV Series"
-            value={seriesCount}
-            icon={<Tv className="w-4 h-4 sm:w-5 sm:h-5" />}
-          />
-          <StatCard
-            label="Total Items"
-            value={totalCount}
-            icon={<Bookmark className="w-4 h-4 sm:w-5 sm:h-5" />}
-          />
-          <StatCard
-            label="Avg TMDB score"
-            value={averageRating.toFixed(1)}
-            icon={<Star className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-400" />}
-          />
-        </section>
-
-        <div className="mb-6 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-          <section className="overflow-hidden rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-1)] p-4 sm:p-6" aria-labelledby="taste-insight-title">
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="ui-kicker">
-                  Taste insight
-                </p>
-                <h2 id="taste-insight-title" className="mt-2 text-3xl font-bold leading-none sm:text-4xl">
-                  What your picks say
-                </h2>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--ink-muted)]">
-                  A concise read based on the collection and reviews you have actually added.
-                </p>
-              </div>
-              <div className="hidden h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--brand-coral)]/10 text-[var(--brand-coral-strong)] sm:flex">
-                <Sparkles className="h-6 w-6" />
-              </div>
-            </div>
-            <div className="grid gap-2.5 sm:grid-cols-3">
-              <InsightTile
-                label="Primary signal"
-                value={profilePersona.signal}
-              />
-              <InsightTile
-                label="Badges earned"
-                value={`${unlockedAchievementRows.length} unlocked`}
-              />
-              <InsightTile
-                label="Privacy visible"
-                value={`${visibleDisclosureCount}/${disclosureItems.length} sections`}
-              />
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-1)] p-4 sm:p-6" aria-labelledby="public-profile-title">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-[var(--brand-coral-strong)]" />
-                <h2 id="public-profile-title" className="text-xl font-bold">Public profile</h2>
-              </div>
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--surface-border)] bg-[var(--surface-2)] px-3 text-sm font-semibold text-[var(--ink-muted)] transition-colors hover:border-[var(--brand-coral)] hover:text-[var(--ink)]"
-                onClick={() => {
-                  setProfileName(user?.name ?? user?.username ?? "");
-                  setProfileUsername(user?.username ?? "");
-                  setProfileError(null);
-                  setEditOpen(true);
-                }}
-              >
-                <Pencil className="mr-1.5 h-4 w-4" />
-                Edit
-              </button>
-            </div>
-            <p className="mt-2 text-sm leading-6 text-[var(--ink-muted)]">
-              {visibleDisclosureCount} of {disclosureItems.length} profile
-              sections are visible on your public page.
-            </p>
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              {disclosureItems.map(([key, label]) => (
-                <div
-                  key={key}
-                  className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-2)]/60 px-3 py-2.5"
-                >
-                  <span className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
-                    {disclosure[key] ? (
-                      <Unlock className="h-4 w-4 text-emerald-300" />
-                    ) : (
-                      <Lock className="h-4 w-4 text-[var(--ink-muted)]" />
-                    )}
-                    {label}
-                  </span>
-                  <span
-                    className={`text-xs font-bold uppercase tracking-[0.12em] ${disclosure[key] ? "text-emerald-300" : "text-[var(--ink-muted)]"}`}
-                  >
-                    {disclosure[key] ? "Shown" : "Hidden"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-
-        <div className="sticky top-2 z-20 mb-6 flex overflow-x-auto rounded-xl border border-[var(--surface-border)] bg-[var(--surface-0)]/95 p-1.5 shadow-xl shadow-black/15 backdrop-blur-xl mobile-native-scroll sm:static sm:mb-8 sm:w-fit sm:min-w-[32rem]">
-          {(["profile", "watchlist", "reviews"] as const).map((t) => (
+      <div className={`ui-shell ${styles.page} space-y-5 sm:space-y-8`}>
+        <nav className={styles.privateTabs} aria-label="Your profile sections">
+          {([
+            ["profile", "Overview", UserRound],
+            ["watchlist", "Watchlist", Bookmark],
+            ["reviews", "Reviews", Star],
+          ] as const).map(([value, label, Icon]) => (
             <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`relative inline-flex min-h-11 min-w-28 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition-all ${
-                tab === t
-                  ? "bg-[var(--brand-coral)] text-white shadow-lg shadow-[var(--brand-coral)]/15"
-                  : "text-[var(--ink-muted)] hover:bg-white/5 hover:text-[var(--ink)]"
-              }`}
+              key={value}
+              type="button"
+              aria-pressed={tab === value}
+              aria-controls="profile-content"
+              onClick={(event) => {
+                if (tab === value) return;
+                const content = document.getElementById("profile-content");
+                if (content && content.getBoundingClientRect().top < event.currentTarget.getBoundingClientRect().bottom) {
+                  content.scrollIntoView({ block: "start", behavior: "instant" });
+                }
+                setTab(value);
+              }}
             >
-              {t === "profile" && <Sparkles className="h-4 w-4" />}
-              {t === "watchlist" && <Bookmark className="h-4 w-4" />}
-              {t === "reviews" && <Star className="h-4 w-4" />}
-              {t === "profile"
-                ? "Overview"
-                : t.charAt(0).toUpperCase() + t.slice(1)}
+              <Icon size={16} aria-hidden="true" />
+              {label}
             </button>
           ))}
-        </div>
+        </nav>
 
-        <div>
+        <div id="profile-content" className={styles.tabContent}>
           {tab === "profile" && (
-            <div>
-              <AchievementCollection state={achievementState} compact />
-
+            <div className="space-y-5 sm:space-y-7">
+              <ProfileStats label="Your collection and reviews" items={[
+                { label: "Movies saved", value: movieCount },
+                { label: "Series saved", value: seriesCount },
+                { label: "Reviews", value: reviewCount },
+                { label: "Avg watchlist score", value: tmdbItems.length ? averageRating.toFixed(1) : "—" },
+              ]} />
+              <div className={styles.columns}>
+                <div className="min-w-0">
+                  <AchievementCollection state={achievementState} compact />
+                </div>
+                <section className={styles.panel} aria-labelledby="public-profile-title">
+                  <h2 id="public-profile-title" className="text-2xl font-bold leading-none">Public visibility</h2>
+                  <p className="mt-2 text-sm leading-5 text-[var(--ink-muted)]">Manage what others see from Edit profile.</p>
+                  <dl className="mt-3 divide-y divide-[var(--surface-border)] text-sm">
+                    {disclosureItems.map(([key, label]) => (
+                      <div key={key} className="flex items-center justify-between gap-3 py-2.5">
+                        <dt>{label}</dt>
+                        <dd className="flex items-center gap-1.5 text-[var(--ink-muted)]">
+                          {savedDisclosure[key] ? <Unlock size={13} aria-hidden="true" /> : <Lock size={13} aria-hidden="true" />}
+                          {savedDisclosure[key] ? "Public" : "Private"}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <button
+                    type="button"
+                    className="ui-secondary-action mt-3 gap-2"
+                    onClick={async () => {
+                      try {
+                        await logout();
+                        window.location.href = "/";
+                      } catch { /* AuthProvider displays the recoverable logout error. */ }
+                    }}
+                  >
+                    <LogOut size={16} aria-hidden="true" /> Log out
+                  </button>
+                </section>
+              </div>
             </div>
           )}
 
           {tab === "watchlist" && (
             <div>
-              <section className="mb-5 rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-1)] p-3 sm:mb-6 sm:p-4" aria-label="Watchlist controls">
-                <div className="mb-3 flex items-end justify-between gap-4 px-1">
-                  <div>
-                    <p className="ui-kicker">Saved for later</p>
-                    <h2 className="mt-1 text-2xl font-bold text-[var(--ink)] sm:text-3xl">Your watchlist</h2>
-                  </div>
+              <section className={`mb-5 sm:mb-6 ${styles.panel}`} aria-label="Watchlist controls">
+                <div className="mb-4 flex items-center justify-between gap-4">
+                  <h2 className="text-2xl font-bold leading-none text-[var(--ink)] sm:text-4xl">Your watchlist</h2>
                   <p className="hidden text-sm text-[var(--ink-muted)] sm:block">
                     {filteredAndSortedItems.length} of {totalCount} titles
                   </p>
@@ -1127,13 +929,7 @@ export default function ProfilePage() {
               {/* Header row */}
               <div className="mb-5 flex items-center justify-between gap-2 sm:gap-3">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <div className="h-0.5 w-6 bg-[var(--brand-coral)]" />
-                    <span className="ui-kicker">
-                      Your Activity
-                    </span>
-                  </div>
-                  <h2 className="text-3xl font-bold leading-none text-[var(--ink)] sm:text-4xl">
+                  <h2 className="text-2xl font-bold leading-none text-[var(--ink)] sm:text-4xl">
                     My Reviews
                   </h2>
                 </div>
@@ -1905,53 +1701,5 @@ export default function ProfilePage() {
         )}
       </AnimatePresence>
     </main>
-  );
-}
-
-/* ---------------- UI Components ---------------- */
-function InsightTile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-[var(--surface-border)] bg-[var(--surface-2)]/60 px-3.5 py-3">
-      <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--ink-muted)]">
-        {label}
-      </p>
-      <p className="mt-1 text-sm font-bold text-[var(--ink)]">{value}</p>
-    </div>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  icon,
-  trend,
-}: {
-  label: string;
-  value: string | number;
-  icon?: React.ReactNode;
-  trend?: string;
-}) {
-  return (
-    <div className="group rounded-xl border border-[var(--surface-border)] bg-[var(--surface-1)] p-3.5 transition-[border-color,transform] hover:-translate-y-0.5 hover:border-[var(--brand-coral)]/40 sm:p-5">
-      <div className="flex items-center justify-between">
-        {icon && (
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--brand-coral)]/10 text-[var(--brand-coral-strong)] transition-colors group-hover:bg-[var(--brand-coral)] group-hover:text-white sm:h-10 sm:w-10">
-            {icon}
-          </div>
-        )}
-        {trend && (
-          <span className="text-xs font-semibold text-green-400 flex items-center gap-1">
-            <TrendingUp className="w-3 h-3" />
-            {trend}
-          </span>
-        )}
-      </div>
-      <div className="mt-3">
-        <p className="mb-0.5 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)] sm:mb-1">
-          {label}
-        </p>
-        <p className="text-2xl font-bold text-[var(--ink)] sm:text-3xl">{value}</p>
-      </div>
-    </div>
   );
 }

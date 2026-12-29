@@ -159,7 +159,7 @@ export default function AchievementCollection({
             <h2 className="text-3xl font-bold leading-none">Your milestones</h2>
             <p className="mt-2 text-sm text-[var(--ink-muted)]">
               {state.data?.status === "ready"
-                ? `${state.data.unlockedCount} earned · ${state.data.totalCount} goals`
+                ? `${state.data.unlockedCount} earned · ${state.data.totalCount} ${state.data.totalCount === 1 ? "goal" : "goals"}`
                 : "Discover what comes next."}
             </p>
           </div>
@@ -265,7 +265,9 @@ export default function AchievementCollection({
             </p>
           )}
           {shown.length ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className={compact && shown.length > 1
+              ? "grid auto-cols-[min(84%,24rem)] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain snap-x snap-proximity pb-2 [&>*]:snap-start sm:auto-cols-[minmax(13rem,1fr)]"
+              : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
               {(compact ? shown.slice(0, 3) : shown).map((row) => (
                 <AchievementCard key={row.achievement.key} row={row} />
               ))}

@@ -10,7 +10,7 @@ import { useParams } from "next/navigation";
 import {
   ArrowLeft,
   Bookmark,
-  Calendar,
+  ArrowUpRight,
   Film,
   Heart,
   Medal,
@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/app/context/AuthProvider";
 import { fetchMediaSummary } from "@/lib/mediaApi";
+import { ProfileMasthead, ProfileStats } from "../ProfileLayout";
+import styles from "../profile-layout.module.css";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://dev.api.moodies.tech/api";
 const PUBLIC_IMAGE_PATH_PATTERN =
@@ -61,6 +63,7 @@ type PublicReview = {
   createdAt: string;
   tmdbTitle?: string;
   tmdbPoster?: string | null;
+  tmdbBackdrop?: string | null;
   tmdbYear?: string;
 };
 
@@ -104,29 +107,15 @@ type PublicProfile = {
   recentActivity: Array<{ type: string; label: string; createdAt: string }>;
 };
 
-type TmdbDetail = {
-  title?: string;
-  name?: string;
-  poster_path?: string | null;
-  release_date?: string;
-  first_air_date?: string;
-};
-
 type PublicListItem = {
   id: string;
   mediaType: "MOVIE" | "TV";
   title: string;
   poster?: string | null;
+  backdrop?: string | null;
   year?: string;
   releaseDate?: string | null;
   status?: string | null;
-};
-
-type MoodPersona = {
-  title: string;
-  description: string;
-  signal: string;
-  tone: string;
 };
 
 function avatarSrc(avatarUrl?: string | null) {
@@ -229,21 +218,6 @@ function MoodBadge({
   );
 }
 
-async function fetchTmdbDetail(
-  review: PublicReview,
-): Promise<TmdbDetail | null> {
-  const type = review.mediaType === "TV" ? "tv" : "movie";
-  const summary = await fetchMediaSummary(type, review.tmdbId);
-  if (!summary) return null;
-  return {
-    title: summary.title,
-    name: summary.title,
-    poster_path: summary.poster_path,
-    release_date: summary.release_date ?? undefined,
-    first_air_date: summary.first_air_date ?? undefined,
-  };
-}
-
 async function fetchTmdbListItem(
   mediaType: "MOVIE" | "TV",
   id: string,
@@ -260,6 +234,7 @@ async function fetchTmdbListItem(
       mediaType,
       title,
       poster: detail.poster_path,
+      backdrop: detail.backdrop_path,
       year: date ? date.slice(0, 4) : undefined,
       releaseDate: date,
       status: detail.status,
@@ -267,64 +242,6 @@ async function fetchTmdbListItem(
   } catch {
     return { id, mediaType, title: fallback };
   }
-}
-
-function getMoodPersona(profile: PublicProfile): MoodPersona {
-  const { movieReviews, tvReviews, totalReviews, averageRating, topMoods } =
-    profile.stats;
-  const favoriteMood = topMoods[0]?.emoji
-    ? moodLabelFromValue(topMoods[0].emoji)
-    : null;
-  const rating = averageRating / 2;
-
-  if (totalReviews === 0) {
-    return {
-      title: "Quiet Curator",
-      description:
-        "They are still shaping their public taste profile, so every new review will move the needle.",
-      signal: "Fresh profile",
-    tone: "text-[var(--ink-muted)]",
-    };
-  }
-
-  if (rating >= 4.2 && totalReviews >= 8) {
-    return {
-      title: "Joy Hunter",
-      description:
-        "This viewer gravitates toward titles that land well and leaves a warm trail of high-confidence picks.",
-      signal: `${rating.toFixed(1)} avg score`,
-      tone: "text-[var(--brand-coral-strong)]",
-    };
-  }
-
-  if (tvReviews > movieReviews * 1.25) {
-    return {
-      title: "Arc Follower",
-      description:
-        "They lean into long-form stories, character turns, and the slow burn of a good season.",
-      signal: `${tvReviews} TV reviews`,
-      tone: "text-[var(--brand-coral-strong)]",
-    };
-  }
-
-  if (movieReviews > tvReviews * 1.25) {
-    return {
-      title: "Momentum Seeker",
-      description:
-        "They move through films with pace, chasing strong premises, memorable scenes, and quick emotional payoff.",
-      signal: `${movieReviews} movie reviews`,
-      tone: "text-[var(--brand-coral-strong)]",
-    };
-  }
-
-  return {
-    title: favoriteMood ? "Mood Cartographer" : "Balanced Explorer",
-    description: favoriteMood
-      ? `Their reviews cluster around ${favoriteMood}, with a balanced spread across movies and TV.`
-      : "They sample across formats and let the story decide where their attention goes next.",
-    signal: favoriteMood ? `Top mood ${favoriteMood}` : "Balanced taste",
-    tone: "text-[var(--brand-coral-strong)]",
-  };
 }
 
 export default function PublicProfilePage() {
@@ -340,12 +257,15 @@ export default function PublicProfilePage() {
     "all",
   );
 
+  const [reviewLimit, setReviewLimit] = useState(6);
+
   useEffect(() => {
     let cancelled = false;
 
     async function loadProfile() {
       setLoading(true);
       setError(null);
+      setReviewLimit(6);
 
       try {
         const res = await fetch(
@@ -362,9 +282,10 @@ export default function PublicProfilePage() {
 
         const data: PublicProfile = await res.json();
         const enrichedReviews = await Promise.all(
-          data.reviews.map(async (review) => {
-            const detail = await fetchTmdbDetail(review).catch(() => null);
-            const title = detail?.title || detail?.name;
+          (data.disclosure?.reviews === false ? [] : data.reviews).map(async (review) => {
+            const type = review.mediaType === "TV" ? "tv" : "movie";
+            const detail = await fetchMediaSummary(type, review.tmdbId).catch(() => null);
+            const title = detail?.title;
             const date = detail?.release_date || detail?.first_air_date;
 
             return {
@@ -373,6 +294,7 @@ export default function PublicProfilePage() {
                 title ||
                 `${review.mediaType === "TV" ? "TV" : "Movie"} #${review.tmdbId}`,
               tmdbPoster: detail?.poster_path ?? null,
+              tmdbBackdrop: detail?.backdrop_path ?? null,
               tmdbYear: date ? date.slice(0, 4) : undefined,
             };
           }),
@@ -399,12 +321,12 @@ export default function PublicProfilePage() {
         ];
         const [enrichedWatchlist, enrichedLiked] = await Promise.all([
           Promise.all(
-            watchlistIds
+            (data.disclosure?.watchlist ? watchlistIds : [])
               .slice(0, 12)
               .map((item) => fetchTmdbListItem(item.mediaType, item.id)),
           ),
           Promise.all(
-            likedIds
+            (data.disclosure?.liked ? likedIds : [])
               .slice(0, 12)
               .map((item) => fetchTmdbListItem(item.mediaType, item.id)),
           ),
@@ -443,14 +365,6 @@ export default function PublicProfilePage() {
   const ownProfile = Boolean(
     currentUser?.id && profile?.user.id === currentUser.id,
   );
-  const displayName =
-    profile?.user.name || profile?.user.username || "Moodies user";
-  const avatar = avatarSrc(profile?.user.avatarUrl);
-  const initials = displayName
-    .split(" ")
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .slice(0, 2)
-    .join("");
   const disclosure = profile?.disclosure ?? {
     profileInfo: true,
     watchlist: false,
@@ -459,52 +373,6 @@ export default function PublicProfilePage() {
     badges: true,
     recentActivity: true,
   };
-  const persona = profile ? getMoodPersona(profile) : null;
-  const visiblePersona =
-    !disclosure.reviews && persona
-      ? {
-          title: "Private Viewer",
-          description:
-            "This user keeps their taste signals private, so only disclosed profile sections are shown.",
-          signal: "Private taste profile",
-          tone: "text-[var(--ink-muted)]",
-        }
-      : persona;
-  const disclosureItems = [
-    ["profileInfo", "Profile info"],
-    ["watchlist", "Watchlist"],
-    ["liked", "Liked titles"],
-    ["reviews", "Reviews"],
-    ["badges", "Badges"],
-    ["recentActivity", "Recent activity"],
-  ] as const;
-  const visibleDisclosureCount = disclosureItems.filter(
-    ([key]) => disclosure[key],
-  ).length;
-  const sharedListCount =
-    (disclosure.watchlist
-      ? (profile?.watchlist.movieId.length ?? 0) +
-        (profile?.watchlist.seriesId.length ?? 0)
-      : 0) +
-    (disclosure.liked
-      ? (profile?.liked.movieId.length ?? 0) +
-        (profile?.liked.seriesId.length ?? 0)
-      : 0);
-  const reviewCadence =
-    profile?.reviews && profile.reviews.length > 1
-      ? Math.max(
-          1,
-          Math.round(
-            (new Date(profile.reviews[0].createdAt).getTime() -
-              new Date(
-                profile.reviews[profile.reviews.length - 1].createdAt,
-              ).getTime()) /
-              86400000 /
-              Math.max(profile.reviews.length - 1, 1),
-          ),
-        )
-      : null;
-
   if (loading) return <PageSkeleton variant="profile" />;
 
   if (error || !profile) {
@@ -530,394 +398,226 @@ export default function PublicProfilePage() {
     );
   }
 
-  return (
-    <main className="min-h-screen bg-[var(--surface-0)] pb-10 text-[var(--ink)]">
-      <section>
-        <div className="ui-shell py-5 sm:py-10 lg:pt-[calc(3rem+6rem)]">
-          <Link
-            href="/"
-            className="mb-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] sm:mb-8"
-          >
-            <ArrowLeft size={16} />
-            Back to Moodies
-          </Link>
+  const displayName = (disclosure.profileInfo && profile.user.name) || profile.user.username || "Moodies member";
+  const avatar = disclosure.profileInfo ? avatarSrc(profile.user.avatarUrl) : null;
+  const memberSince = disclosure.profileInfo && profile.user.createdAt
+    ? new Date(profile.user.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" })
+    : null;
+  const artwork = [
+    ...(disclosure.reviews ? profile.reviews.map((review) => ({ backdrop: review.tmdbBackdrop, poster: review.tmdbPoster })) : []),
+    ...(disclosure.watchlist ? watchlistItems : []),
+    ...(disclosure.liked ? likedItems : []),
+  ];
+  const hasMoods = disclosure.reviews && profile.stats.topMoods.length > 0;
+  const hasActivity = disclosure.recentActivity && profile.recentActivity.length > 0;
+  const hasSidebar = hasMoods || disclosure.badges || hasActivity;
+  const hasCollection = disclosure.reviews || disclosure.watchlist || disclosure.liked;
+  const watchlistCount = disclosure.watchlist ? profile.watchlist.movieId.length + profile.watchlist.seriesId.length : 0;
+  const likedCount = disclosure.liked ? profile.liked.movieId.length + profile.liked.seriesId.length : 0;
+  const sections = [
+    disclosure.reviews && { id: "profile-reviews", label: "Reviews", icon: Star },
+    disclosure.watchlist && { id: "profile-watchlist", label: "Watchlist", icon: Bookmark },
+    disclosure.liked && { id: "profile-liked", label: "Likes", icon: Heart },
+    hasActivity && { id: "profile-activity", label: "Activity", icon: null },
+  ].filter((section) => section !== false);
+  const stats = [
+    ...(disclosure.reviews ? [
+      { label: "Reviews", value: profile.stats.totalReviews },
+      { label: "Avg rating", value: profile.stats.totalReviews ? `${(profile.stats.averageRating / 2).toFixed(1)}/5` : "—" },
+    ] : []),
+    ...(disclosure.watchlist ? [{ label: "Saved titles", value: watchlistCount }] : []),
+    ...(disclosure.liked ? [{ label: "Liked titles", value: likedCount }] : []),
+  ];
 
-          <div className="border-b border-[var(--surface-border)] pb-8 sm:pb-10">
-            <div className="flex items-start justify-between gap-3 sm:items-end sm:gap-6">
-              <div className="flex min-w-0 items-start gap-3 sm:gap-6">
-                <div className="h-20 w-20 flex-shrink-0 overflow-hidden border border-[var(--surface-border)] bg-[var(--surface-2)] sm:h-28 sm:w-28">
-                  {avatar ? (
-                    <img
-                      src={avatar}
-                      alt={displayName}
-                      className="h-full w-full object-cover"
-                      referrerPolicy="no-referrer"
-                    />
+  return (
+    <main className="min-h-screen bg-[var(--surface-0)] text-[var(--ink)]">
+      <ProfileMasthead
+        headingId="public-profile-heading"
+        label="Moodies member"
+        title={displayName}
+        artwork={artwork}
+        mascot="/images/moodies-mascot.png"
+        avatar={
+          <span className={styles.avatar} aria-hidden="true">
+            {avatar ? (
+              <Image src={avatar} alt="" fill unoptimized sizes="(max-width: 639px) 60px, 96px" className="object-cover" referrerPolicy="no-referrer" />
+            ) : Array.from(displayName)[0]?.toUpperCase()}
+          </span>
+        }
+        details={
+          <div className="flex flex-wrap gap-x-3">
+            <span className="wrap-anywhere">@{profile.user.username}</span>
+            {memberSince && <span>Joined {memberSince}</span>}
+          </div>
+        }
+        actions={ownProfile ? (
+          <Link href="/profile" className="ui-secondary-action gap-2">
+            View my profile <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        ) : undefined}
+      />
+
+      <div className={`ui-shell ${styles.page} space-y-5 sm:space-y-8`}>
+        {(sections.length > 0 || stats.length > 0) && (
+          <div className={styles.overviewBar}>
+            {sections.length > 0 && (
+              <nav className={styles.sectionNav} aria-label="Public profile sections">
+                {sections.map(({ id, label, icon: Icon }) => (
+                  <a key={id} href={`#${id}`}>
+                    {Icon && <Icon size={15} aria-hidden="true" />}
+                    {label}
+                  </a>
+                ))}
+              </nav>
+            )}
+            <ProfileStats label="Public profile statistics" items={stats} />
+          </div>
+        )}
+
+        <div className={hasSidebar && hasCollection ? styles.columns : "space-y-5"}>
+          {hasCollection && (
+            <div className="min-w-0 space-y-8 sm:space-y-10">
+              {disclosure.reviews && (
+                <section id="profile-reviews" className={styles.anchor} aria-labelledby="public-reviews-heading">
+                  <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:gap-4">
+                    <h2 id="public-reviews-heading" className="text-2xl font-bold leading-none sm:text-4xl">Public reviews</h2>
+                    <div className="inline-flex rounded-lg border border-[var(--surface-border)] bg-[var(--surface-1)] p-0.5" role="group" aria-label="Filter public reviews">
+                      {([["all", "All"], ["MOVIE", "Movies"], ["TV", "TV"]] as const).map(([filter, label]) => (
+                        <button
+                          key={filter}
+                          type="button"
+                          aria-pressed={reviewFilter === filter}
+                          onClick={() => {
+                            setReviewFilter(filter);
+                            setReviewLimit(6);
+                          }}
+                          className="min-h-11 min-w-11 rounded-md px-2 text-sm font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] aria-pressed:bg-[var(--surface-2)] aria-pressed:text-[var(--ink)] sm:px-3"
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {filteredReviews.length === 0 ? (
+                    <p className={`text-sm text-[var(--ink-muted)] ${styles.panel}`}>
+                      {reviewFilter === "all" ? "No public reviews yet." : "No reviews in this filter."}
+                    </p>
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-[var(--brand-coral)] text-3xl font-extrabold text-white">
-                      {initials || "M"}
+                    <div>
+                      {filteredReviews.slice(0, reviewLimit).map((review) => (
+                        <ReviewRow key={review.id} review={review} />
+                      ))}
+                      {filteredReviews.length > reviewLimit && (
+                        <button type="button" className="ui-secondary-action" onClick={() => setReviewLimit((limit) => limit + 6)}>
+                          Show more reviews
+                        </button>
+                      )}
                     </div>
                   )}
-                </div>
+                </section>
+              )}
 
-                <div className="min-w-0">
-                  <p className="ui-kicker">Public profile · {visiblePersona?.title ?? "Moodies user"}</p>
-                  <h1 className="mt-2 break-words text-3xl font-bold leading-none text-[var(--ink)] sm:text-5xl">
-                    {displayName}
-                  </h1>
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-sm leading-6 text-[var(--ink-muted)]">
-                    <span>@{profile.user.username}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>
-                      {visibleDisclosureCount}/{disclosureItems.length} sections
-                      shared
-                    </span>
-                  </div>
-                  {profile.user.createdAt && (
-                    <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-[var(--ink-muted)]">
-                      <Calendar size={14} />
-                      Joined{" "}
-                      {new Date(profile.user.createdAt).toLocaleDateString()}
-                    </p>
-                  )}
-                </div>
-              </div>
-              {ownProfile && (
-                <Link href="/profile" className="ui-secondary-action min-h-11 shrink-0 max-sm:w-11 max-sm:px-0">
-                  <UserRound size={16} className="sm:hidden" aria-hidden="true" />
-                  <span className="sr-only sm:not-sr-only">View my profile</span>
-                </Link>
+              {disclosure.watchlist && (
+                <PublicListSection id="profile-watchlist" title="Public watchlist" emptyText="No saved titles yet." items={watchlistItems} total={watchlistCount} />
+              )}
+
+              {disclosure.liked && (
+                <PublicListSection id="profile-liked" title="Liked titles" emptyText="No liked titles yet." items={likedItems} total={likedCount} />
               )}
             </div>
+          )}
 
-            <div className="mt-8 max-w-2xl border-l-2 border-[var(--brand-coral)] pl-4">
-              <p className="text-xl font-bold leading-tight text-[var(--ink)]">A window into their taste</p>
-              <div>
-                <p className="mt-2 text-sm leading-6 text-[var(--ink-muted)]">
-                    {visiblePersona?.description ?? "A public view of this member's Moodies taste."}
-                </p>
-                <p className="mt-2 text-sm font-semibold text-[var(--brand-coral-strong)]">
-                    {visiblePersona?.signal ?? "Public taste profile"}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-b border-[var(--surface-border)] py-6 sm:grid-cols-4 sm:py-8">
-            <StatTile
-              label="Reviews"
-              value={disclosure.reviews ? profile.stats.totalReviews : "Hidden"}
-              icon={<Star size={18} />}
-            />
-            <StatTile
-              label="Shared lists"
-              value={sharedListCount}
-              icon={<Bookmark size={18} />}
-            />
-            <StatTile
-              label="Badges"
-              value={
-                disclosure.badges
-                  ? profile.achievements.length
-                  : "Hidden"
-              }
-              icon={<Medal size={18} />}
-            />
-            <StatTile
-              label="Avg rating"
-              value={
-                disclosure.reviews && profile.stats.averageRating
-                  ? (profile.stats.averageRating / 2).toFixed(1)
-                  : disclosure.reviews
-                    ? "0.0"
-                    : "Hidden"
-              }
-              icon={<Star size={18} />}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="ui-shell">
-        <div className="grid gap-5 sm:gap-6 lg:grid-cols-[320px_1fr]">
-          <aside className="space-y-8 sm:space-y-10">
-            {disclosure.reviews && (
-              <section className="border-t border-[var(--surface-border)] pt-5" aria-labelledby="mood-pattern-heading">
-                <p className="ui-kicker">Community signal</p>
-                <h2 id="mood-pattern-heading" className="mt-2 text-2xl font-bold leading-tight text-[var(--ink)]">
-                  Mood pattern
-                </h2>
-                {profile.stats.topMoods.length > 0 ? (
+          {hasSidebar && (
+            <div className="min-w-0 space-y-4 sm:space-y-5">
+              {hasMoods && (
+                <section className={styles.panel} aria-labelledby="mood-pattern-heading">
+                  <h2 id="mood-pattern-heading" className="text-2xl font-bold leading-none">Top moods</h2>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {profile.stats.topMoods.map((mood) => (
-                      <MoodBadge
-                        key={mood.emoji}
-                        value={mood.emoji}
-                        count={mood.count}
-                      />
+                      <MoodBadge key={mood.emoji} value={mood.emoji} count={mood.count} />
                     ))}
                   </div>
-                ) : (
-                  <p className="mt-4 text-sm leading-6 text-[var(--ink-muted)]">
-                    No public mood tags yet.
-                  </p>
-                )}
-              </section>
-            )}
-
-            {disclosure.badges && (
-              <section className="border-t border-[var(--surface-border)] pt-5" aria-labelledby="achievements-heading">
-                <p className="ui-kicker">Progress earned</p>
-                <h2 id="achievements-heading" className="mt-2 text-2xl font-bold leading-tight text-[var(--ink)]">
-                  Achievements
-                </h2>
-                <div className="mt-4 space-y-2">
-                  {profile.achievements.length > 0
-                    ? profile.achievements.slice(0, 6).map((row) => (
-                        <div
-                          key={row.achievement.key}
-                          className="border-b border-[var(--surface-border)] py-3 text-sm text-[var(--ink)]"
-                        >
-                          <div className="flex items-center justify-between gap-3">
-                            <span className="font-semibold">
-                              {row.badge?.badgeName ?? row.achievement.title}
-                            </span>
-                            <span className="text-xs font-semibold text-[var(--brand-coral-strong)]">
-                              {row.badge?.rarity ?? "Common"}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-sm leading-6 text-[var(--ink-muted)]">
-                            {row.achievement.reasoningTemplate}
-                          </p>
-                        </div>
-                      ))
-                    : <p className="text-sm leading-6 text-[var(--ink-muted)]">No achievements shared yet.</p>}
-                  {profile.badges.length > 0 && (
-                    <p className="pt-2 text-sm text-[var(--ink-muted)]">
-                      {profile.badges.length} account badge
-                      {profile.badges.length === 1 ? "" : "s"} shared
-                    </p>
-                  )}
-                </div>
-              </section>
-            )}
-
-            {(disclosure.watchlist || disclosure.liked) && (
-              <section className="border-t border-[var(--surface-border)] pt-5" aria-labelledby="shared-lists-heading">
-                <p className="ui-kicker">Shared archive</p>
-                <h2 id="shared-lists-heading" className="mt-2 text-2xl font-bold leading-tight text-[var(--ink)]">
-                  Shared lists
-                </h2>
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  {disclosure.watchlist && (
-                    <InsightMini
-                      label="Watchlist"
-                      value={`${profile.watchlist.movieId.length + profile.watchlist.seriesId.length}`}
-                    />
-                  )}
-                  {disclosure.liked && (
-                    <InsightMini
-                      label="Liked"
-                      value={`${profile.liked.movieId.length + profile.liked.seriesId.length}`}
-                    />
-                  )}
-                </div>
-              </section>
-            )}
-
-            {(disclosure.badges || disclosure.recentActivity) && (
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                {disclosure.badges && (
-                  <InsightMini
-                    label="Earned"
-                    value={`${profile.achievements.length}`}
-                  />
-                )}
-                {disclosure.recentActivity && (
-                  <InsightMini
-                    label="Cadence"
-                    value={reviewCadence ? `${reviewCadence}d` : "New"}
-                  />
-                )}
-              </div>
-            )}
-
-            {disclosure.recentActivity && profile.recentActivity.length > 0 && (
-              <section className="border-t border-[var(--surface-border)] pt-5" aria-labelledby="recent-activity-heading">
-                <p className="ui-kicker">Latest signal</p>
-                <h2 id="recent-activity-heading" className="mt-2 text-2xl font-bold leading-tight text-[var(--ink)]">
-                  Recent activity
-                </h2>
-                <div className="mt-4 space-y-2">
-                  {profile.recentActivity.map((activity, index) => (
-                    <div
-                      key={`${activity.type}-${index}`}
-                      className="border-b border-[var(--surface-border)] py-3"
-                    >
-                      <p className="text-sm font-semibold text-[var(--ink)]">
-                        {activity.label}
-                      </p>
-                      <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                        {new Date(activity.createdAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-          </aside>
-
-          <div className="space-y-8 sm:space-y-10">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
-              <h2 className="text-3xl font-bold leading-none sm:text-4xl">
-                {disclosure.reviews ? "Public reviews" : "Reviews are private"}
-              </h2>
-              {disclosure.reviews && (
-                <div className="inline-flex border border-[var(--surface-border)] bg-[var(--surface-1)] p-1">
-                  {(["all", "MOVIE", "TV"] as const).map((filter) => (
-                    <button
-                      key={filter}
-                      type="button"
-                      onClick={() => setReviewFilter(filter)}
-                      className={`min-h-11 min-w-11 rounded-md px-2 py-1.5 text-xs font-semibold transition sm:px-3 ${
-                        reviewFilter === filter
-                          ? "bg-[var(--brand-coral)] text-white"
-                          : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
-                      }`}
-                    >
-                      {filter === "all"
-                        ? "All"
-                        : filter === "MOVIE"
-                          ? "Movies"
-                          : "TV"}
-                    </button>
-                  ))}
-                </div>
+                </section>
               )}
-              <p className="col-span-full text-sm leading-6 text-[var(--ink-muted)]">
-                {disclosure.reviews
-                  ? "Recent thoughts this user shared with the community."
-                  : "This user has chosen not to show reviews on their public profile."}
-              </p>
+
+              {disclosure.badges && (
+                <section className={styles.panel} aria-labelledby="achievements-heading">
+                  <h2 id="achievements-heading" className="flex items-center gap-2 text-2xl font-bold leading-none">
+                    <Medal size={19} className="text-[var(--brand-gold)]" aria-hidden="true" /> Achievements
+                  </h2>
+                  <ul className="mt-2 divide-y divide-[var(--surface-border)]">
+                    {profile.achievements.slice(0, 6).map((row) => (
+                      <li key={row.achievement.key} className="py-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="text-sm font-semibold">{row.badge?.badgeName ?? row.achievement.title}</span>
+                          {row.badge?.rarity && <span className="text-xs text-[var(--brand-gold)]">{row.badge.rarity}</span>}
+                        </div>
+                        <p className="mt-1 text-sm leading-5 text-[var(--ink-muted)]">{row.achievement.description}</p>
+                      </li>
+                    ))}
+                  </ul>
+                  {profile.badges.length > 0 ? (
+                    <p className="mt-2 text-sm text-[var(--ink-muted)]">{profile.badges.length} account {profile.badges.length === 1 ? "badge" : "badges"}</p>
+                  ) : profile.achievements.length === 0 && (
+                    <p className="mt-2 text-sm text-[var(--ink-muted)]">No achievements yet.</p>
+                  )}
+                </section>
+              )}
+
+              {hasActivity && (
+                <section id="profile-activity" className={`${styles.panel} ${styles.anchor}`} aria-labelledby="recent-activity-heading">
+                  <h2 id="recent-activity-heading" className="text-2xl font-bold leading-none">Recent activity</h2>
+                  <ul className="mt-3 divide-y divide-[var(--surface-border)]">
+                    {profile.recentActivity.map((activity, index) => (
+                      <li key={`${activity.type}-${index}`} className="py-2.5">
+                        <p className="text-sm font-semibold">{activity.label}</p>
+                        <time className="mt-0.5 block text-xs text-[var(--ink-muted)]" dateTime={activity.createdAt}>
+                          {new Date(activity.createdAt).toLocaleDateString()}
+                        </time>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </div>
+          )}
 
-            {!disclosure.reviews ? (
-              <div className="border-y border-[var(--surface-border)] p-10 text-center text-sm text-[var(--ink-muted)]">
-                Hidden by this user&apos;s disclosure settings.
-              </div>
-            ) : filteredReviews.length === 0 ? (
-              <div className="border-y border-[var(--surface-border)] p-10 text-center text-sm text-[var(--ink-muted)]">
-                No reviews in this filter yet.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {filteredReviews.map((review) => (
-                  <ReviewRow key={review.id} review={review} />
-                ))}
-              </div>
-            )}
-
-            {disclosure.watchlist && (
-              <PublicListSection
-                title="Public watchlist"
-                description="Titles this user has saved for later."
-                emptyText="This user has not shared any watchlist titles yet."
-                icon={<Bookmark size={18} />}
-                items={watchlistItems}
-              />
-            )}
-
-            {disclosure.liked && (
-              <PublicListSection
-                title="Liked titles"
-                description="Movies and series this user marked as favorites."
-                emptyText="This user has not shared any liked titles yet."
-                icon={<Heart size={18} />}
-                items={likedItems}
-              />
-            )}
-          </div>
+          {!hasCollection && !hasSidebar && (
+            <p className={`text-sm text-[var(--ink-muted)] ${styles.panel}`}>This member hasn&apos;t shared any profile activity.</p>
+          )}
         </div>
-      </section>
+      </div>
     </main>
   );
 }
 
-function StatTile({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: number | string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <div>
-      <div className="flex items-center gap-2 text-[var(--brand-coral-strong)]">
-        {icon}
-      </div>
-      <p className="mt-2 text-2xl font-bold leading-none text-[var(--ink)]">{value}</p>
-      <p className="mt-1 text-xs font-semibold text-[var(--ink-muted)]">
-        {label}
-      </p>
-    </div>
-  );
-}
-
-function InsightMini({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="border-l border-[var(--surface-border)] px-4 py-2 first:border-l-0">
-      <p className="text-xl font-bold text-[var(--ink)]">{value}</p>
-      <p className="mt-1 text-xs font-bold uppercase tracking-[0.16em] text-[var(--ink-muted)]">
-        {label}
-      </p>
-    </div>
-  );
-}
-
-function PublicListSection({
-  title,
-  description,
-  emptyText,
-  icon,
-  items,
-}: {
+function PublicListSection({ id, title, emptyText, items, total }: {
+  id: string;
   title: string;
-  description: string;
   emptyText: string;
-  icon: React.ReactNode;
   items: PublicListItem[];
+  total: number;
 }) {
   return (
-    <section className="border-t border-[var(--surface-border)] py-6 sm:py-8">
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="flex items-center gap-2 text-3xl font-bold leading-none text-[var(--ink)] sm:text-4xl">
-            <span className="flex h-9 w-9 items-center justify-center text-[var(--brand-coral-strong)]">
-              {icon}
-            </span>
-            {title}
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-[var(--ink-muted)]">{description}</p>
-        </div>
-        {items.length > 0 && (
-          <span className="w-fit text-xs font-bold uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-            {items.length} shown
+    <section id={id} className={styles.anchor} aria-labelledby={`${id}-heading`}>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h2 id={`${id}-heading`} className="text-2xl font-bold leading-none sm:text-4xl">{title}</h2>
+        {total > 0 && (
+          <span className="text-sm text-[var(--ink-muted)]">
+            {items.length < total ? `${items.length} of ${total} titles` : `${total} ${total === 1 ? "title" : "titles"}`}
           </span>
         )}
       </div>
-
       {items.length === 0 ? (
-        <div className="border border-[var(--surface-border)] bg-[var(--surface-1)] p-8 text-center text-sm text-[var(--ink-muted)]">
-          {emptyText}
-        </div>
+        <p className={`text-sm text-[var(--ink-muted)] ${styles.panel}`}>{emptyText}</p>
       ) : (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-6">
+        <ul role="list" tabIndex={items.length > 2 ? 0 : undefined} aria-label={title} className={styles.shelf}>
           {items.map((item) => (
-            <PublicListCard key={`${item.mediaType}-${item.id}`} item={item} />
+            <li className="min-w-0" key={`${item.mediaType}-${item.id}`}>
+              <PublicListCard item={item} />
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );
@@ -929,32 +629,31 @@ function PublicListCard({ item }: { item: PublicListItem }) {
   const poster = posterSrc(item.poster);
 
   return (
-    <article
-      className="group min-w-0 border border-[var(--surface-border)] bg-[var(--surface-1)] p-2 transition-[border-color,background-color] hover:border-[var(--brand-coral)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral)]"
-    >
-      <div className="relative aspect-[2/3] overflow-hidden bg-[var(--surface-2)]">
+    <article className="group min-w-0">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-[var(--surface-2)]">
         <Link href={href} className="absolute inset-0" aria-label={`View ${item.title}`}>
         {poster ? (
-          <img
+          <Image
             src={poster}
-            alt={item.title}
-            className="h-full w-full object-cover"
+            alt=""
+            fill
+            sizes="(max-width: 639px) 40vw, 180px"
+            className="object-cover"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-[var(--ink-muted)]">
             {item.mediaType === "TV" ? <Tv size={24} /> : <Film size={24} />}
           </div>
         )}
-        <span className="absolute left-2 top-2 bg-black/70 px-2 py-1 text-xs font-semibold text-white/88">
-          {item.mediaType === "TV" ? "TV" : "Movie"}
-        </span>
         </Link>
       </div>
       <div className="ui-poster-caption">
       <p className="ui-poster-title" title={item.title}>
         <Link href={href}>{item.title}</Link>
       </p>
-      {item.year && <p className="ui-poster-meta">{item.year}</p>}
+      <p className="ui-poster-meta">
+        {item.mediaType === "TV" ? "Series" : "Movie"}{item.year && ` · ${item.year}`}
+      </p>
       </div>
       <PosterActions id={item.id} type={item.mediaType === "TV" ? "tv" : "movie"} title={item.title} releaseDate={item.releaseDate} status={item.status} posterUrl={poster} />
     </article>
@@ -966,17 +665,20 @@ function ReviewRow({ review }: { review: PublicReview }) {
   const poster = posterSrc(review.tmdbPoster);
 
   return (
-    <article className="border-t border-[var(--surface-border)] py-4 transition-colors hover:border-[var(--brand-coral)] sm:py-5">
+    <article className={styles.review}>
       <div className="flex gap-3 sm:gap-4">
         <Link
           href={`/${type}/${review.tmdbId}`}
-          className="h-24 w-16 flex-shrink-0 overflow-hidden bg-[var(--surface-2)] sm:h-28 sm:w-20"
+          aria-label={`View ${review.tmdbTitle}`}
+          className="relative aspect-[2/3] w-14 flex-none self-start overflow-hidden rounded-md bg-[var(--surface-2)] sm:w-20"
         >
           {poster ? (
-            <img
+            <Image
               src={poster}
-              alt={review.tmdbTitle}
-              className="h-full w-full object-cover"
+              alt=""
+              fill
+              sizes="(max-width: 639px) 56px, 80px"
+              className="object-cover"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-[var(--ink-muted)]">
@@ -990,26 +692,26 @@ function ReviewRow({ review }: { review: PublicReview }) {
         </Link>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <Link
                 href={`/${type}/${review.tmdbId}`}
-                className="line-clamp-2 block text-sm font-semibold text-[var(--ink)] transition hover:text-[var(--brand-coral-strong)] sm:truncate sm:text-base"
+                className="line-clamp-2 wrap-anywhere text-base font-semibold leading-tight text-[var(--ink)] transition hover:text-[var(--brand-coral-strong)] sm:text-lg"
               >
                 {review.tmdbTitle}
               </Link>
               <p className="mt-1 text-xs text-[var(--ink-muted)]">
-                {review.mediaType === "TV" ? "TV Show" : "Movie"}
-                {review.tmdbYear ? ` - ${review.tmdbYear}` : ""}
-                {" - "}
+                {review.mediaType === "TV" ? "Series" : "Movie"}
+                {review.tmdbYear ? ` · ${review.tmdbYear}` : ""}
+                {" · "}
                 {new Date(review.createdAt).toLocaleDateString()}
               </p>
             </div>
 
-            <div className="inline-flex w-fit items-center gap-1 border border-[var(--surface-border)] bg-[var(--surface-1)] px-2 py-1">
-              <Star size={12} className="fill-[var(--brand-coral)] text-[var(--brand-coral)]" />
+            <div className="inline-flex flex-none items-center gap-1 rounded-md border border-[var(--surface-border)] px-1.5 py-1 text-[var(--brand-gold)] sm:px-2">
+              <Star size={12} className="fill-current" aria-hidden="true" />
               <span className="text-xs font-bold">
-                {(review.rating / 2).toFixed(1)}
+                {(review.rating / 2).toFixed(1)}<span className="sr-only"> out of 5</span>
               </span>
             </div>
           </div>
@@ -1026,7 +728,7 @@ function ReviewRow({ review }: { review: PublicReview }) {
             </div>
           )}
 
-          <p className="mt-3 line-clamp-3 text-sm leading-6 text-[var(--ink-muted)]">
+          <p className="mt-2 line-clamp-3 wrap-anywhere text-sm leading-5 text-[var(--ink-muted)]">
             {review.content}
           </p>
         </div>
