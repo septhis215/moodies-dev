@@ -16,6 +16,14 @@ const review = {
   moodEmojis: ["/images/review-icons/amazing.png", "/images/review-icons/loved-it.png"],
   status: "PUBLISHED", createdAt: "2026-10-15T12:00:00Z",
 };
+const milestone = {
+  achievement: {
+    key: "conversation-starter", title: "Conversation Starter", category: "Community",
+    description: "Publish your first review.", requirementTarget: "reviews", requiredCount: 1,
+  },
+  badge: { badgeName: "Conversation Starter", rarity: "Common" },
+  progress: { currentProgress: 1, completionPercentage: 100, unlocked: true, unlockedAt: review.createdAt },
+};
 const publicFixture = {
   user: { id: "profile-member", username: "profile-member", name: "Profile Member", createdAt: review.createdAt },
   disclosure: { profileInfo: true, watchlist: true, liked: true, reviews: true, badges: true, recentActivity: true },
@@ -26,21 +34,13 @@ const publicFixture = {
   reviews: Array.from({ length: 7 }, (_, index) => ({ ...review, id: `review-${index}` })),
   watchlist: { movieId: ["12", "55"], seriesId: ["34", "66", "77"] },
   liked: watchlist,
-  achievements: [],
-  badges: [],
+  achievements: [milestone],
+  badges: [{ id: "badge-1", badgeType: "Conversation Starter", awardedAt: review.createdAt }],
   recentActivity: [{ type: "review", label: "Reviewed A Quiet Orbit", createdAt: review.createdAt }],
 };
 const hiddenFixture = { ...publicFixture, disclosure: Object.fromEntries(Object.keys(publicFixture.disclosure).map((key) => [key, false])) };
 const screenshotDir = process.env.PROFILE_SCREENSHOT_DIR;
 const coverFixture = "/profile-cover-fixture.jpg";
-const milestone = {
-  achievement: {
-    key: "conversation-starter", title: "Conversation Starter", category: "Community",
-    description: "Publish your first review.", requirementTarget: "reviews", requiredCount: 1,
-  },
-  badge: { badgeName: "Conversation Starter", rarity: "Common" },
-  progress: { currentProgress: 1, completionPercentage: 100, unlocked: true, unlockedAt: review.createdAt },
-};
 
 try {
   const page = await browser.newPage({ reducedMotion: "reduce" });
@@ -131,6 +131,11 @@ try {
     const statTops = await page.locator('dl[aria-label="Public profile statistics"] dd')
       .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().top));
     assert.equal(new Set(statTops).size, 1, "The public stats should fit in a single row");
+    const achievementsSection = page.getByRole("region", { name: "Achievements" });
+    await expect(achievementsSection.getByText("Conversation Starter", { exact: true })).toBeVisible();
+    const badgeArtwork = achievementsSection.locator('img[src*="conversation-starter"]');
+    await expect(badgeArtwork).toBeVisible();
+    assert.ok((await badgeArtwork.boundingBox()).width >= 64, "Public achievement badges should show the mascot artwork");
     await expect(page.getByRole("link", { name: "View my profile" })).toHaveAttribute("href", "/profile");
     const sectionNav = page.getByRole("navigation", { name: "Public profile sections" });
     const shelf = page.getByRole("list", { name: "Public watchlist" });

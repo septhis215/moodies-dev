@@ -9,6 +9,7 @@ import { TmdbImage as Image } from "@/components/ui/TmdbImage";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft,
+  Award,
   Bookmark,
   ArrowUpRight,
   Film,
@@ -19,6 +20,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { useAuth } from "@/app/context/AuthProvider";
+import { BadgeMascot } from "@/components/ui/BadgeMascot";
+import { resolveBadgeMascot } from "@/lib/badge-mascots";
 import { fetchMediaSummary } from "@/lib/mediaApi";
 import { ProfileMasthead, ProfileStats } from "../ProfileLayout";
 import styles from "../profile-layout.module.css";
@@ -545,21 +548,48 @@ export default function PublicProfilePage() {
                   <h2 id="achievements-heading" className="flex items-center gap-2 text-2xl font-bold leading-none">
                     <Medal size={19} className="text-[var(--brand-gold)]" aria-hidden="true" /> Achievements
                   </h2>
-                  <ul className="mt-2 divide-y divide-[var(--surface-border)]">
-                    {profile.achievements.slice(0, 6).map((row) => (
-                      <li key={row.achievement.key} className="py-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <span className="text-sm font-semibold">{row.badge?.badgeName ?? row.achievement.title}</span>
-                          {row.badge?.rarity && <span className="text-xs text-[var(--brand-gold)]">{row.badge.rarity}</span>}
-                        </div>
-                        <p className="mt-1 text-sm leading-5 text-[var(--ink-muted)]">{row.achievement.description}</p>
-                      </li>
-                    ))}
-                  </ul>
-                  {profile.badges.length > 0 ? (
-                    <p className="mt-2 text-sm text-[var(--ink-muted)]">{profile.badges.length} account {profile.badges.length === 1 ? "badge" : "badges"}</p>
-                  ) : profile.achievements.length === 0 && (
-                    <p className="mt-2 text-sm text-[var(--ink-muted)]">No achievements yet.</p>
+                  {profile.achievements.length === 0 ? (
+                    <p className="mt-3 text-sm text-[var(--ink-muted)]">No achievements yet.</p>
+                  ) : (
+                    <ul className="mt-4 grid grid-cols-2 gap-2">
+                      {profile.achievements.map((row) => {
+                        const mascot = resolveBadgeMascot(row.badge?.badgeName);
+                        const label = row.badge?.badgeName ?? row.achievement.title;
+                        return (
+                          <li
+                            key={row.achievement.key}
+                            tabIndex={0}
+                            className="group relative flex min-w-0 flex-col items-center gap-1.5 overflow-hidden rounded-xl p-2 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-coral-strong)]"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(ellipse_at_50%_35%,color-mix(in_srgb,var(--brand-gold)_28%,transparent),transparent_65%)]"
+                            />
+                            {mascot ? (
+                              <BadgeMascot
+                                name={mascot}
+                                alt=""
+                                className="relative h-20 w-20 shrink-0 [mask-image:linear-gradient(to_bottom,black_84%,transparent)] drop-shadow-[0_8px_10px_rgba(0,0,0,0.45)]"
+                                sizes="80px"
+                              />
+                            ) : (
+                              <span className="relative grid h-20 w-20 shrink-0 place-items-center [mask-image:linear-gradient(to_bottom,black_84%,transparent)]">
+                                <Award className="h-9 w-9 text-[var(--brand-gold)]" aria-hidden="true" />
+                              </span>
+                            )}
+                            <span className="relative line-clamp-2 text-xs font-semibold leading-tight text-[var(--ink)]">
+                              {label}
+                            </span>
+                            <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-[var(--surface-2)] p-2 text-xs font-medium leading-4 text-[var(--ink)] opacity-0 transition-opacity duration-150 motion-reduce:transition-none group-hover:opacity-100 group-focus-within:opacity-100">
+                              {row.achievement.description}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  {profile.badges.length > 0 && (
+                    <p className="mt-4 text-sm text-[var(--ink-muted)]">{profile.badges.length} account {profile.badges.length === 1 ? "badge" : "badges"}</p>
                   )}
                 </section>
               )}
