@@ -21,6 +21,7 @@ export interface CustomSelectProps<T extends string | number> {
   widthClass?: string;
   showLabel?: boolean;
   mobileIcon?: LucideIcon;
+  truncateOptions?: boolean;
 }
 
 export default function CustomSelect<T extends string | number>({
@@ -31,6 +32,7 @@ export default function CustomSelect<T extends string | number>({
   widthClass = "w-48",
   showLabel = false,
   mobileIcon: MobileIcon,
+  truncateOptions = false,
 }: CustomSelectProps<T>) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<CSSProperties>({
@@ -148,6 +150,7 @@ export default function CustomSelect<T extends string | number>({
         type="button"
         disabled={!options.length}
         aria-label={label ? `${label}: ${selected?.label ?? ""}` : undefined}
+        title={truncateOptions ? selected?.label : undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
@@ -189,6 +192,7 @@ export default function CustomSelect<T extends string | number>({
                 type="button"
                 role="option"
                 aria-selected={option.value === value}
+                title={truncateOptions ? option.label : undefined}
                 tabIndex={-1}
                 className={styles.option}
                 onKeyDown={(event) => optionKey(event, index)}
@@ -198,7 +202,7 @@ export default function CustomSelect<T extends string | number>({
                   onChange(option.value);
                 }}
               >
-                <span className="min-w-0 flex-1">{option.label}</span>
+                <span className={`min-w-0 flex-1${truncateOptions ? " truncate" : ""}`}>{option.label}</span>
                 <Check
                   className={`h-4 w-4 shrink-0 ${option.value === value ? "" : "invisible"}`}
                   aria-hidden="true"

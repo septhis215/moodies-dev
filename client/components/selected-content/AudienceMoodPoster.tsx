@@ -26,7 +26,7 @@ export function AudienceMoodPoster({ poster, title, moods, totalVotes, review, r
         src={poster}
         alt={`${title} poster`}
         fill
-        sizes="(min-width: 1280px) 18rem, (min-width: 1024px) 16rem, (min-width: 640px) 8rem, min(82vw, 34svh, 24rem)"
+        sizes="(min-width: 1280px) 18rem, (min-width: 1024px) 16rem, (min-width: 640px) 8rem, min(82vw, 34svh, 14rem)"
         priority
         className="object-cover"
       />

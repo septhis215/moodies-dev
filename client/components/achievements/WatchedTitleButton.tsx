@@ -86,7 +86,7 @@ export default function WatchedTitleButton({
       ) : (
         <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
       )}
-      <span>
+      <span className="sr-only sm:not-sr-only">
         {failed ? "Retry" : watched ? "Watched" : "Mark watched"}
       </span>
     </button>

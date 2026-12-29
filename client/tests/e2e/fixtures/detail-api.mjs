@@ -51,7 +51,10 @@ export async function startDetailApi(port = 4000, { headingFixtures = false } = 
     }
     if (path.includes('/images/')) return reply({ posters: headingFixtures ? ['/fixture-poster.jpg'] : [], backdrops: headingFixtures ? ['/fixture-backdrop.jpg'] : [] });
     if (path.includes('/videos/')) return reply({ videos: headingFixtures ? [{ key: 'fixture1234', name: 'Fixture trailer', site: 'YouTube' }] : [] });
-    if (path.includes('/seasons/')) return reply(headingFixtures ? [{ season_number: 1, name: 'Season 1', episodes: [] }] : { seasons: [] });
+    if (path.includes('/seasons/')) return reply(headingFixtures ? [
+      { season_number: 1, name: 'Season 1: The very long story of the light on the other side of the mountain', episodes: [] },
+      { season_number: 2, name: 'Season 2: Another long season title that needs to fit in the dropdown', episodes: [] },
+    ] : { seasons: [] });
     return reply([]);
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, resolve); });

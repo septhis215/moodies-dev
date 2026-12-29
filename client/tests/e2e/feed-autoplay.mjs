@@ -20,6 +20,12 @@ try {
           this.muted = true;
           this.state = -1;
           this.calls = [];
+          if (host instanceof HTMLIFrameElement) {
+            this.frame = host;
+            window.fullscreenFeedPlayer = this;
+            setTimeout(() => options.events.onReady({ target: this }), 20);
+            return;
+          }
           this.frame = document.createElement("iframe");
           this.frame.style.width = options.width;
           this.frame.style.height = options.height;
@@ -52,14 +58,26 @@ try {
         getCurrentTime() { return 3; }
         getDuration() { return 60; }
         getIframe() { return this.frame; }
-        destroy() { this.frame.remove(); }
+        destroy() {
+          if (window.fullscreenFeedPlayer === this) window.fullscreenFeedPlayer = undefined;
+          this.frame.remove();
+        }
       },
     };
   });
   const clips = ["abcdefghijk", "lmnopqrstuv", "12345678901"].map((key, index) => ({
     id: index + 1, title: `Feed fixture ${index + 1}`, overview: "A test clip.",
     media_type: "movie", vote_average: 8, videos: [],
+    backdrop_path: "/feed-backdrop.svg",
     primary_video: { key, name: "Trailer", type: "Trailer", site: "YouTube" },
+  }));
+  await page.route("https://image.tmdb.org/**/feed-backdrop.svg", route => route.fulfill({
+    contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="navy"/></svg>',
+  }));
+  await page.route("https://www.youtube.com/embed/**", route => route.fulfill({
+    contentType: "text/html",
+    body: '<button onclick="this.textContent = \'Paused\'">Pause</button>',
   }));
   await page.route("**/api/**", route => {
     const url = new URL(route.request().url());
@@ -69,6 +87,9 @@ try {
   });
   await page.goto(`${process.env.BASE_URL || "http://127.0.0.1:3000"}/feed`);
   await page.getByRole("button", { name: "Tap for sound", exact: true }).waitFor();
+  const cover = page.locator("[data-feed-startup-cover]");
+  assert.equal(await cover.evaluate((element) => getComputedStyle(element).opacity), "1", "Feed artwork covers the startup overlay");
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-feed-startup-cover]")).opacity === "0", undefined, { timeout: 6000 });
   console.log("Feed ready; checking mobile controls, captions and fullscreen.");
   const controls = page.locator("nav").getByRole("button").or(page.locator('nav a[href="/"]')).or(page.locator('nav a[href="/search"]'));
   for (const width of [320, 390]) {
@@ -94,9 +115,37 @@ try {
   assert.ok(landscapePlayer.y + landscapePlayer.height <= landscapeTitle.y, "Landscape captions remain clear of metadata");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Open landscape video fullscreen", exact: true }).click();
-  await page.getByRole("dialog", { name: "Fullscreen video", exact: true }).waitFor();
+  const fullscreen = page.getByRole("dialog", { name: "Fullscreen video", exact: true });
+  const fullscreenCover = fullscreen.locator("[data-feed-fullscreen-cover]");
+  const fullscreenPlayer = fullscreen.locator("iframe");
+  await fullscreenCover.waitFor();
+  await page.waitForFunction(() => Boolean(window.fullscreenFeedPlayer));
+  assert.match(await fullscreenCover.evaluate(element => getComputedStyle(element).backgroundImage), /feed-backdrop\.svg/);
+  assert.equal(await fullscreenPlayer.getAttribute("inert"), "", "Video controls are covered at first");
+  const params = new URL(await fullscreenPlayer.getAttribute("src")).searchParams;
+  assert.equal(params.get("autoplay"), "1");
+  assert.equal(params.get("mute"), "1");
+  assert.equal(params.get("controls"), "1");
+  await page.waitForTimeout(2100);
+  assert.equal(await fullscreenCover.evaluate(element => getComputedStyle(element).opacity), "1", "Loading does not count toward the two seconds");
+  await page.evaluate(() => window.fullscreenFeedPlayer.playVideo());
   await page.waitForTimeout(800);
+  assert.equal(await page.evaluate(() => window.fullscreenFeedPlayer.state), 1, "Video is playing behind the cover");
+  assert.equal(await fullscreenCover.evaluate(element => getComputedStyle(element).opacity), "1", "Artwork covers the start of playback");
   assert.equal(await page.evaluate(() => window.feedPlayers.at(-1).state), 2, "Inline player must remain paused while fullscreen is open");
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-feed-fullscreen-cover]")).opacity === "0", undefined, { timeout: 2500 });
+  assert.equal(await fullscreenPlayer.getAttribute("inert"), null);
+  const embedded = fullscreen.frameLocator("iframe");
+  await embedded.getByRole("button", { name: "Pause", exact: true }).click();
+  await embedded.getByRole("button", { name: "Paused", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Exit fullscreen video", exact: true }).click();
+  await fullscreen.waitFor({ state: "detached" });
+  await page.waitForFunction(() => window.feedPlayers.at(-1).state === 1);
+  await page.getByRole("button", { name: "Open landscape video fullscreen", exact: true }).click();
+  await page.waitForFunction(() => Boolean(window.fullscreenFeedPlayer));
+  assert.equal(await fullscreenPlayer.getAttribute("inert"), "", "Reopening starts covered again");
+  await page.evaluate(() => window.fullscreenFeedPlayer.options.events.onAutoplayBlocked());
+  await embedded.getByRole("button", { name: "Pause", exact: true }).click();
   await page.getByRole("button", { name: "Exit fullscreen video", exact: true }).click();
   await page.waitForFunction(() => window.feedPlayers.at(-1).state === 1);
   console.log("Mobile controls, captions and fullscreen pause passed.");

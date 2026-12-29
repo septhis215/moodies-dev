@@ -27,9 +27,11 @@ import { TmdbImage as Image } from "@/components/ui/TmdbImage";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { useLiked } from "@/hooks/useLiked";
 import { useAuth } from "@/app/context/AuthProvider";
+import { createTrailerReveal } from "@/lib/trailer-reveal";
 import {
   YT_PLAYER_STATE,
   createYouTubePlayer,
+  loadYouTubeApi,
   type YouTubePlayer,
 } from "@/lib/youtube-player";
 
@@ -74,6 +76,9 @@ type Category = "all" | "upcoming";
 type LoadingMode = "idle" | "initial" | "more" | "refresh";
 /** Playback signals the mounted player reports back to the page. */
 type FeedPlayerStatus = "playing" | "paused" | "blocked" | "error" | "muted";
+const FEED_STARTUP_COVER_MS = 3000;
+const FEED_FULLSCREEN_COVER_MS = 2000;
+const FEED_FULLSCREEN_START_TIMEOUT_MS = 6000;
 
 const feedStepClass =
   "grid size-11 cursor-pointer place-items-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-default disabled:opacity-35";
@@ -162,6 +167,7 @@ export default function VideoFeedPage() {
   const [playerReloadKey, setPlayerReloadKey] = useState(0);
   const [modalBackdropError, setModalBackdropError] = useState(false);
   const [isMobileFullscreen, setIsMobileFullscreen] = useState(false);
+  const [fullscreenSession, setFullscreenSession] = useState(0);
   const [isTogglingWatchlist, setIsTogglingWatchlist] = useState(false);
   const {
     isInWatchlist,
@@ -953,19 +959,13 @@ export default function VideoFeedPage() {
     currentOrientation === "portrait" ||
     (typeof currentAspectRatio === "number" && currentAspectRatio < 1);
   const isLandscapeVideo = !isPortraitVideo;
-  // Escape hatch for landscape trailers on small screens: a stock YouTube
-  // player with native controls, opened from a tap, so the autoplay policy is
-  // satisfied by that gesture instead of being fought.
-  const fullscreenIframeSrc = currentVideo?.primary_video?.key
-    ? `https://www.youtube.com/embed/${currentVideo.primary_video.key}?autoplay=1&controls=1&fs=0&iv_load_policy=3&modestbranding=1&rel=0&playsinline=1&mute=1&vq=hd1080`
-    : "";
-
   const openMobileFullscreen = () => {
     if (!currentVideo || !isLandscapeVideo) return;
     wasPlayingBeforeFullscreenRef.current =
       isPlayingRef.current && !manuallyPausedRef.current;
     gatesClearRef.current = false;
     pauseActiveVideo();
+    setFullscreenSession((session) => session + 1);
     setIsMobileFullscreen(true);
   };
 
@@ -1181,6 +1181,7 @@ export default function VideoFeedPage() {
                     onStatus={handlePlayerStatus}
                     attachPlayer={attachPlayer}
                     title={videoTitle || `video-${currentVideo.id}`}
+                    coverArt={currentBackdrop}
                     className="feed-mobile-player absolute inset-x-0 inset-y-[min(12rem,35svh)] w-full bg-black brightness-[1.08] contrast-[1.08] saturate-[1.12] lg:inset-y-0"
                   />
                   {/*
@@ -1471,18 +1472,17 @@ export default function VideoFeedPage() {
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[200] flex items-center justify-center bg-black lg:hidden"
           >
-            <iframe
+            <FullscreenFeedPlayer
+              key={fullscreenSession}
+              videoKey={currentVideo.primary_video.key}
               title={`${videoTitle} fullscreen`}
-              src={fullscreenIframeSrc}
-              className="aspect-video max-h-[100svh] w-full bg-black"
-              allow="autoplay; encrypted-media; picture-in-picture"
-              referrerPolicy="strict-origin-when-cross-origin"
+              coverArt={currentBackdrop}
             />
             <button
               type="button"
               onClick={closeMobileFullscreen}
               aria-label="Exit fullscreen video"
-              className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] grid h-11 w-11 place-items-center rounded-full bg-black/65 text-white shadow-xl backdrop-blur-md transition active:scale-90"
+              className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-20 grid h-11 w-11 place-items-center rounded-full bg-black/65 text-white shadow-xl backdrop-blur-md transition active:scale-90"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -1704,6 +1704,86 @@ export default function VideoFeedPage() {
   );
 }
 
+function FullscreenFeedPlayer({ videoKey, title, coverArt }: {
+  videoKey: string;
+  title: string;
+  coverArt: string | null;
+}) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [covered, setCovered] = useState(true);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+
+    // The embed can autoplay immediately while the API attaches for playback events.
+    setCovered(true);
+    const frame = document.createElement("iframe");
+    const origin = encodeURIComponent(window.location.origin);
+    frame.src = `https://www.youtube.com/embed/${encodeURIComponent(videoKey)}?autoplay=1&controls=1&fs=0&iv_load_policy=3&modestbranding=1&rel=0&playsinline=1&mute=1&vq=hd1080&enablejsapi=1&origin=${origin}`;
+    frame.title = title;
+    frame.className = "block size-full";
+    frame.allow = "autoplay; encrypted-media; picture-in-picture";
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.inert = true;
+    host.appendChild(frame);
+
+    let disposed = false;
+    let revealed = false;
+    let playing = false;
+    let player: YouTubePlayer | undefined;
+    const reveal = () => {
+      if (disposed || revealed) return;
+      revealed = true;
+      window.clearTimeout(timer);
+      frame.inert = false;
+      setCovered(false);
+    };
+    let timer = window.setTimeout(reveal, FEED_FULLSCREEN_START_TIMEOUT_MS);
+    const updatePlayback = (state: number) => {
+      const nextPlaying = state === YT_PLAYER_STATE.PLAYING;
+      if (disposed || revealed || nextPlaying === playing) return;
+      playing = nextPlaying;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(reveal, playing ? FEED_FULLSCREEN_COVER_MS : FEED_FULLSCREEN_START_TIMEOUT_MS);
+    };
+
+    void loadYouTubeApi().then((YT) => {
+      if (disposed || revealed) return;
+      player = new YT.Player(frame, {
+        events: {
+          onReady: ({ target }) => updatePlayback(target.getPlayerState()),
+          onStateChange: ({ data }) => updatePlayback(data),
+          onAutoplayBlocked: reveal,
+          onError: reveal,
+        },
+      });
+    }).catch(reveal);
+
+    return () => {
+      disposed = true;
+      window.clearTimeout(timer);
+      player?.destroy();
+      frame.remove();
+    };
+  }, [videoKey, title]);
+
+  return (
+    <div className="relative aspect-video max-h-[100svh] w-full bg-black">
+      <div ref={hostRef} className="absolute inset-0" />
+      <div
+        aria-hidden="true"
+        data-feed-fullscreen-cover
+        className={cn(
+          "pointer-events-none absolute inset-0 z-10 bg-black bg-cover bg-center motion-safe:transition-opacity motion-safe:duration-200",
+          !covered && "opacity-0",
+        )}
+        style={{ backgroundImage: `url(${coverArt ?? "/placeholder-backdrop.svg"})` }}
+      />
+    </div>
+  );
+}
+
 /**
  * One slide, one `YT.Player`.
  *
@@ -1723,6 +1803,7 @@ function FeedVideoPlayer({
   onStatus,
   attachPlayer,
   title,
+  coverArt,
   className,
 }: {
   videoKey: string;
@@ -1732,11 +1813,13 @@ function FeedVideoPlayer({
   onStatus: (status: FeedPlayerStatus) => void;
   attachPlayer: (player: YouTubePlayer | null) => void;
   title: string;
+  coverArt?: string | null;
   className?: string;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
   const allowedRef = useRef(playbackAllowed);
+  const [startupRevealed, setStartupRevealed] = useState(false);
 
   useEffect(() => {
     allowedRef.current = playbackAllowed;
@@ -1760,6 +1843,18 @@ function FeedVideoPlayer({
 
     let cancelled = false;
     let retriedMuted = false;
+    let revealed = false;
+    setStartupRevealed(false);
+    const reveal = createTrailerReveal(
+      (visible) => {
+        if (visible) {
+          revealed = true;
+          setStartupRevealed(true);
+        }
+      },
+      () => allowedRef.current && playerRef.current?.getPlayerState() === YT_PLAYER_STATE.PLAYING,
+      FEED_STARTUP_COVER_MS,
+    );
     let playbackTimer: number | undefined;
     const checkPlayback = (player: YouTubePlayer) => {
       window.clearTimeout(playbackTimer);
@@ -1815,6 +1910,8 @@ function FeedVideoPlayer({
             },
             onStateChange: (event) => {
               if (cancelled) return;
+              // Once the clip is visible, keep the current frame on pause or loop.
+              if (!revealed) reveal.update(event.data === YT_PLAYER_STATE.PLAYING);
               if (event.data === YT_PLAYER_STATE.PLAYING) {
                 onStatus("playing");
               } else if (event.data === YT_PLAYER_STATE.PAUSED) {
@@ -1824,10 +1921,13 @@ function FeedVideoPlayer({
               // honouring that boundary would flicker the play/pause state.
             },
             onError: () => {
-              if (!cancelled) onStatus("error");
+              if (cancelled) return;
+              reveal.update(false);
+              onStatus("error");
             },
             onAutoplayBlocked: () => {
               if (cancelled || !allowedRef.current) return;
+              if (!revealed) reveal.update(false);
               const active = playerRef.current;
               // Recover an audible/transient rejection once with a muted play
               // request. A second rejection needs the visible gesture control.
@@ -1882,6 +1982,7 @@ function FeedVideoPlayer({
 
     return () => {
       cancelled = true;
+      reveal.dispose();
       window.clearTimeout(playbackTimer);
       const live = playerRef.current;
       playerRef.current = null;
@@ -1898,9 +1999,17 @@ function FeedVideoPlayer({
   }, [videoKey, reloadKey, title, attachPlayer, onStatus]);
 
   return (
-    <div
-      ref={hostRef}
-      className={cn(className, "pointer-events-none select-none")}
-    />
+    <div className={cn(className, "pointer-events-none select-none")}>
+      <div ref={hostRef} className="absolute inset-0" />
+      <div
+        aria-hidden="true"
+        data-feed-startup-cover
+        className={cn(
+          "absolute inset-0 z-10 bg-black bg-cover bg-center motion-safe:transition-opacity motion-safe:duration-200",
+          startupRevealed && "opacity-0",
+        )}
+        style={coverArt ? { backgroundImage: `url(${coverArt})` } : undefined}
+      />
+    </div>
   );
 }

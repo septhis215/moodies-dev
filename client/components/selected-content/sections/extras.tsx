@@ -80,7 +80,7 @@ export default function ExtraDetails({ data, contentId }: DetailsProps) {
 
   return (
     <section
-      className="ui-shell scroll-mt-24 py-8 sm:py-10"
+      className="ui-shell scroll-mt-24 py-6 sm:py-10"
       aria-labelledby="details-heading"
     >
       <SectionHeader
@@ -91,7 +91,7 @@ export default function ExtraDetails({ data, contentId }: DetailsProps) {
       />
 
       {credits.cast.length > 0 ? (
-        <div className="mt-8 sm:mt-10">
+        <div className="mt-6 sm:mt-10">
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-xl font-bold leading-tight text-[var(--ink)] sm:text-2xl">Cast</h3>
             {contentId && <Link href={creditsHref} className="ui-secondary-action shrink-0 leading-none rounded-full border-0 bg-[var(--surface-2)] max-sm:w-11 max-sm:px-0" aria-label="View full cast and crew">
@@ -142,7 +142,7 @@ export default function ExtraDetails({ data, contentId }: DetailsProps) {
       ) : null}
 
       {keyCrew.length > 0 ? (
-        <section className="mt-8 sm:mt-10" aria-labelledby="key-crew-heading">
+        <section className="mt-6 sm:mt-10" aria-labelledby="key-crew-heading">
           <div className="flex items-center justify-between gap-3">
             <h3 id="key-crew-heading" className="text-xl font-bold leading-tight text-[var(--ink)] sm:text-2xl">
               Key crew
@@ -157,7 +157,7 @@ export default function ExtraDetails({ data, contentId }: DetailsProps) {
           </p>
           <dl className="mt-5 divide-y divide-[var(--surface-border)]">
             {keyCrew.map((group) => (
-              <div key={group.label} className="grid gap-2 py-4 first:pt-0 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-6">
+              <div key={group.label} className="grid gap-1 py-2.5 first:pt-0 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-6 sm:py-4 sm:first:pt-0">
                 <dt className="text-sm font-semibold leading-6 text-[var(--ink-muted)] sm:pt-2">{group.label}</dt>
                 <dd className="flex min-w-0 flex-wrap gap-x-6 gap-y-1">
                   {group.people.map((person) => (
@@ -175,7 +175,7 @@ export default function ExtraDetails({ data, contentId }: DetailsProps) {
       ) : null}
 
       {hasDistribution ? (
-        <div className="mt-8 grid gap-8 sm:mt-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="mt-6 grid gap-6 sm:mt-10 sm:gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <div>
             <h3 className="text-xl font-bold leading-tight text-[var(--ink)] sm:text-2xl">Origin</h3>
             <p className="mt-1 text-sm leading-6 text-[var(--ink-muted)]">

@@ -1,22 +1,23 @@
 "use client";
 
 import { tmdbImage } from "@/lib/tmdb";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { TmdbImage as Image } from "@/components/ui/TmdbImage";
 import Link from "next/link";
 import {
+  ArrowUpRight,
   Check,
-  Sparkles,
+  ChevronDown,
   RefreshCw,
   Shuffle,
 } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
 import { getMoodRecommendations, getAllMoods } from "@/app/tv/action";
 import { useAuth } from "@/app/context/AuthProvider";
 import { recordAchievementActivity } from "@/lib/achievements";
 import { useRouter } from "next/navigation";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { PosterActions } from "@/components/ui/PosterActions";
+import styles from "./MoodRecommendationSection.module.css";
 
 interface Mood {
   id: string;
@@ -165,7 +166,8 @@ function getYear(date?: string | null) {
 }
 
 function getMatchScore(rec: Recommendation) {
-  return Math.max(1, Math.min(99, Math.round(Number(rec.score ?? 0) * 100)));
+  const score = Number(rec.score);
+  return Number.isFinite(score) ? Math.max(1, Math.min(99, Math.round(score * 100))) : null;
 }
 
 function orderMoods(moods: Mood[]) {
@@ -196,7 +198,6 @@ export default function MoodRecommendationsSection({
   initialMoods,
 }: MoodRecommendationsSectionProps) {
   const router = useRouter();
-  const reducedMotion = useReducedMotion();
   const { user, isAuthenticated } = useAuth();
   const { add, remove, isInWatchlist, ready } = useWatchlist();
   const initialMoodList = useMemo(
@@ -209,6 +210,7 @@ export default function MoodRecommendationsSection({
     initialMoodList.length === 0,
   );
   const [moodsError, setMoodsError] = useState<string | null>(null);
+  const [moodsRetry, setMoodsRetry] = useState(0);
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [loading, setLoading] = useState(false);
@@ -221,7 +223,6 @@ export default function MoodRecommendationsSection({
   const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>(
     {},
   );
-  const [refreshedAt, setRefreshedAt] = useState<number | null>(null);
   const requestIdRef = useRef(0);
   const orderedMoods = useMemo(() => orderMoods(moods), [moods]);
   const rotatedMoods = rotateArray(orderedMoods, shuffleOffset);
@@ -269,7 +270,7 @@ export default function MoodRecommendationsSection({
     return () => {
       cancelled = true;
     };
-  }, [initialMoodList]);
+  }, [initialMoodList, moodsRetry]);
 
   const fetchRecommendations = async (mood: Mood) => {
     const requestId = requestIdRef.current + 1;
@@ -301,7 +302,6 @@ export default function MoodRecommendationsSection({
 
       if (requestIdRef.current === requestId) {
         setRecommendations(recs);
-        setRefreshedAt(Date.now());
       }
     } catch (err) {
       if (requestIdRef.current !== requestId) return;
@@ -318,7 +318,6 @@ export default function MoodRecommendationsSection({
 
   const handleMoodClick = (mood: Mood) => {
     if (mood.id === selectedMood?.id) return;
-    setRefreshedAt(null);
     setSelectedMood(mood);
     if (isAuthenticated) void recordAchievementActivity({ kind: "mood", moodId: mood.id }).catch(() => {});
     void fetchRecommendations(mood);
@@ -379,283 +378,232 @@ export default function MoodRecommendationsSection({
     }
   }, [recommendations, isInWatchlist, ready]);
 
-  if (moodsError && !moodsLoading) {
+  const [featured, ...morePicks] = recommendations;
+  const featuredScore = featured ? getMatchScore(featured) : null;
+  const pickCount = `${recommendations.length} ${recommendations.length === 1 ? "match" : "matches"}`;
+  const watchLabel = mediaType === "tv" ? "a series" : mediaType === "movie" ? "a film" : "something to watch";
+
+  function renderActions(rec: Recommendation) {
+    const id = String(rec.tmdbId);
+    const saved = isInWatchlist(id, toHookType(rec.mediaType)) ?? watchlistStates[id];
     return (
-      <section
-        id="moods"
-        className="relative w-full max-w-7xl mx-auto overflow-hidden"
-      >
-        <div className="flex items-center justify-center py-32">
-          <div className="max-w-md text-center">
-            <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-red-500/20">
-              <Sparkles className="h-9 w-9 text-red-300" />
-            </div>
-            <h3 className="mb-2 text-xl font-bold text-[var(--ink)]">
-              Error Loading Moods
-            </h3>
-            <p className="mb-6 text-lg text-gray-400">{moodsError}</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="rounded-md bg-[var(--brand-coral)] px-6 py-3 font-semibold text-white transition-colors hover:bg-[var(--brand-coral-strong)]"
-            >
-              Reload
-            </button>
-          </div>
-        </div>
-      </section>
+      <PosterActions
+        id={rec.tmdbId}
+        type={rec.mediaType === "TV" ? "tv" : "movie"}
+        title={rec.title}
+        posterUrl={getPosterUrl(rec.posterPath)}
+        rating={rec.voteAverage}
+        releaseDate={rec.releaseDate}
+        status={rec.status}
+        saved={Boolean(saved)}
+        saving={loadingStates[id]}
+        onToggleSave={() => toggleWatchlist(rec)}
+      />
     );
   }
 
   return (
     <section
       id="moods"
-      className="relative mx-auto w-full max-w-7xl pt-6 sm:pt-7"
+      className="relative mx-auto w-full max-w-7xl scroll-mt-24 pt-6 sm:pt-7"
       aria-labelledby="mood-matcher-heading"
+      style={{ "--match-accent": selectedMood ? getMoodColor(selectedMood) : "var(--brand-coral)" } as CSSProperties}
     >
-      <header className="mb-4 sm:mb-5">
-        <div className="flex flex-wrap items-center justify-between gap-x-6">
-          <h2 id="mood-matcher-heading" className="text-3xl font-bold leading-none text-[var(--ink)] sm:text-4xl">
-            Mood matcher
-          </h2>
-          {!moodsLoading && moods.length > 1 && (
-            <div className="flex flex-wrap items-center gap-x-5">
-              {moods.length > DEFAULT_MOOD_COUNT && (
-                <button
-                  type="button"
-                  aria-expanded={showAll}
-                  aria-controls="mood-matcher-choices"
-                  onClick={() => setShowAll((current) => !current)}
-                  className="min-h-11 cursor-pointer rounded-sm text-sm font-semibold text-[var(--ink-muted)] underline-offset-4 hover:text-[var(--brand-coral-strong)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--brand-coral-strong)] motion-safe:transition-colors"
-                >
-                  <span className="ui-text-reveal">{showAll ? "Show fewer moods" : "See all moods"}</span>
-                </button>
-              )}
+      <header className="mb-5 sm:mb-6">
+        <h2 id="mood-matcher-heading" className="text-3xl font-bold leading-none text-[var(--ink)] sm:text-4xl">
+          Mood matcher
+        </h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--ink-muted)]">
+          Find {watchLabel} that fits your mood.
+        </p>
+      </header>
+
+      <div className={styles.workspace} data-expanded={showAll}>
+        <section className={styles.palette} aria-labelledby="mood-palette-heading">
+          <div className={styles.paletteHeader}>
+            <h3 id="mood-palette-heading" className="min-w-0 text-lg font-bold leading-tight text-[var(--ink)]">
+              Choose a mood
+            </h3>
+            {!moodsLoading && moods.length > 1 && (
               <button
                 type="button"
                 onClick={() => setShuffleOffset((current) => current + Math.min(4, moods.length - 1))}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm text-sm font-semibold text-[var(--ink-muted)] underline-offset-4 hover:text-[var(--brand-coral-strong)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--brand-coral-strong)] motion-safe:transition-colors"
+                className={styles.iconButton}
+                aria-label="Shuffle moods"
+                title="Shuffle moods"
               >
-                <Shuffle aria-hidden="true" className="size-4" />
-                <span className="ui-text-reveal">Shuffle moods</span>
+                <Shuffle className="size-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {moodsError && !moodsLoading ? (
+            <div className="space-y-3 rounded-lg border border-[var(--surface-border)] p-4">
+              <p role="alert" className="text-sm text-[var(--ink-muted)]">Couldn’t load moods.</p>
+              <button type="button" onClick={() => setMoodsRetry((current) => current + 1)} className="ui-secondary-action">
+                Try again
+              </button>
+            </div>
+          ) : (
+            <div id="mood-matcher-choices" role="group" aria-label="Choose a mood" aria-busy={moodsLoading} className={styles.choices}>
+              {moodsLoading
+                ? Array.from({ length: DEFAULT_MOOD_COUNT }, (_, index) => (
+                    <div key={index} className={`moodies-skeleton ${styles.choice}`} aria-hidden="true" />
+                  ))
+                : displayedMoods.map((mood) => (
+                    <button
+                      key={mood.id}
+                      type="button"
+                      aria-label={`Choose ${mood.name} mood`}
+                      aria-pressed={selectedMood?.id === mood.id}
+                      aria-controls="mood-matcher-results"
+                      title={mood.description || mood.name}
+                      onClick={() => handleMoodClick(mood)}
+                      className={styles.choice}
+                      style={{ "--choice-accent": getMoodColor(mood) } as CSSProperties}
+                    >
+                      <span className={styles.mascot}>
+                        <Image src={getMoodImageSrc(mood)} alt="" fill sizes="44px" className="object-contain" />
+                      </span>
+                      <span className={styles.choiceLabel}>{mood.name}</span>
+                      {selectedMood?.id === mood.id && <Check className={styles.check} aria-hidden="true" />}
+                    </button>
+                  ))}
+            </div>
+          )}
+
+          {moods.length > DEFAULT_MOOD_COUNT && (
+            <button
+              type="button"
+              aria-expanded={showAll}
+              aria-controls="mood-matcher-choices"
+              onClick={() => setShowAll((current) => !current)}
+              className={styles.disclosure}
+            >
+              {showAll ? "Show fewer moods" : `See all ${moods.length} moods`}
+              <ChevronDown className="size-4" aria-hidden="true" />
+            </button>
+          )}
+        </section>
+
+        <section id="mood-matcher-results" className={styles.results} aria-labelledby="mood-picks-heading">
+          <div className={styles.resultsHeader}>
+            <div className="min-w-0">
+              <h3 id="mood-picks-heading" data-display className="wrap-anywhere text-2xl font-bold leading-tight text-[var(--ink)]">
+                {selectedMood ? `${selectedMood.name} picks` : "Your picks"}
+              </h3>
+              <p role="status" className={selectedMood ? "mt-0.5 text-sm text-[var(--ink-muted)]" : "sr-only"}>
+                {selectedMood && (loading ? "Finding matches…" : error ? "Couldn’t load your picks" : pickCount)}
+              </p>
+            </div>
+            {selectedMood && (
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={loading}
+                className="ui-secondary-action shrink-0 max-sm:w-11 max-sm:px-0"
+                aria-label="Refresh picks"
+                title="Refresh picks"
+              >
+                <RefreshCw className="size-4 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">Refresh picks</span>
+              </button>
+            )}
+          </div>
+
+          {!selectedMood ? (
+            <div className={styles.waiting}>
+              <div className={styles.moodArtwork} aria-hidden="true">
+                {["happy", "cozy", "thrilling"].map((name) => (
+                  <span key={name}>
+                    <Image src={`/images/moods/${name}.png`} alt="" fill sizes="(min-width: 640px) 150px, 96px" className="object-contain" />
+                  </span>
+                ))}
+              </div>
+              <p className="text-sm leading-6 text-[var(--ink-muted)]">Select a mood to see your matches here.</p>
+            </div>
+          ) : loading ? (
+            <div className={styles.feature} aria-hidden="true">
+              <div className={`moodies-skeleton ${styles.featureArt}`} />
+              <div className={styles.featureCopy}>
+                <div className="moodies-skeleton mb-3 h-5 w-24 rounded" />
+                <div className="moodies-skeleton mb-4 h-8 w-4/5 rounded" />
+                <div className="moodies-skeleton h-5 w-2/3 rounded" />
+              </div>
+            </div>
+          ) : featured ? (
+            <article className={styles.feature}>
+              <div className={styles.featureArt}>
+                {featured.backdropPath && (
+                  <Image src={tmdbImage(featured.backdropPath, "w780")} alt="" fill sizes="(min-width: 1024px) 360px, (min-width: 640px) 32vw, 100vw" className={styles.backdrop} />
+                )}
+                <span className={styles.featurePoster}>
+                  <Image src={getPosterUrl(featured.posterPath)} alt="" fill sizes="(min-width: 640px) 144px, 112px" className="object-cover" />
+                </span>
+              </div>
+              <div className={styles.featureCopy}>
+                <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <p className="ui-kicker">Featured match</p>
+                  {featuredScore !== null && <span className={styles.matchBadge}>{featuredScore}% match</span>}
+                </div>
+                <h4 data-display className="wrap-anywhere text-3xl font-bold leading-none text-[var(--ink)]">
+                  {featured.title}
+                </h4>
+                <p className="mt-2 flex flex-wrap gap-x-2 text-xs text-[var(--ink-muted)]">
+                  <span>{featured.mediaType === "TV" ? "TV series" : "Movie"}</span>
+                  {featured.releaseDate && <span>· {getYear(featured.releaseDate)}</span>}
+                  {featured.genreNames?.filter(Boolean).slice(0, 2).map((genre) => <span key={genre}>· {genre}</span>)}
+                </p>
+                {featured.reason && <p className={styles.reason}>{featured.reason}</p>}
+                {featured.overview && <p className="mt-2 line-clamp-3 text-sm leading-6 text-[var(--ink-muted)]">{featured.overview}</p>}
+                <Link href={getMediaHref(featured)} aria-label={`View details for ${featured.title}`} className="ui-primary-action mt-4 w-fit shadow-none">
+                  View details <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
+                </Link>
+                <div className={styles.featureActions}>{renderActions(featured)}</div>
+              </div>
+            </article>
+          ) : (
+            <div className={styles.waiting}>
+              <div className="relative size-24">
+                <Image src={getMoodImageSrc(selectedMood)} alt="" fill sizes="96px" className="object-contain" />
+              </div>
+              <p className="max-w-xs text-sm leading-6 text-[var(--ink-muted)]">
+                {error ? "Try again or choose another mood." : "No matches for this mood. Refresh your picks or try a different mood."}
+              </p>
+              <button type="button" onClick={handleRefresh} className="ui-secondary-action">
+                {error ? "Try again" : "Refresh picks"}
               </button>
             </div>
           )}
-        </div>
-        <p className="mt-1 text-sm leading-6 text-[var(--ink-muted)]">
-          Pick how you feel and find {mediaType === "tv" ? "a series" : mediaType === "movie" ? "a movie" : "something"} to watch.
-        </p>
-      </header>
-      <div id="mood-matcher-choices" role="group" aria-label="Choose a mood" className="grid grid-cols-2 gap-2.5 md:grid-cols-4 sm:gap-3">
-        {moodsLoading
-          ? Array.from({ length: DEFAULT_MOOD_COUNT }, (_, index) => (
-              <div key={index} className="moodies-skeleton min-h-24 rounded-xl md:min-h-28" />
-            ))
-          : displayedMoods.map((mood) => {
-              const active = selectedMood?.id === mood.id;
-              return (
-                <button
-                  key={mood.id}
-                  type="button"
-                  aria-label={`Choose ${mood.name} mood`}
-                  aria-pressed={active}
-                  aria-controls={selectedMood ? "mood-matcher-results" : undefined}
-                  onClick={() => handleMoodClick(mood)}
-                  className="group relative isolate flex min-h-24 min-w-0 cursor-pointer items-end overflow-hidden rounded-xl bg-[var(--surface-1)] p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-coral-strong)] md:min-h-28 md:p-4"
-                >
-                  <span aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: `linear-gradient(115deg, var(--surface-2) 20%, ${getMoodColor(mood)}38 100%)` }} />
-                  <span aria-hidden="true" className="pointer-events-none absolute -bottom-1 -right-1 -z-10 size-[4.5rem] opacity-90 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:-translate-y-1 md:size-[6rem]">
-                    <Image src={getMoodImageSrc(mood)} alt="" fill sizes="(min-width: 768px) 96px, 72px" className="object-contain" />
-                  </span>
-                  {active && <Check aria-hidden="true" className="absolute right-3 top-3 size-4 text-[var(--brand-coral-strong)]" />}
-                  <span className="min-w-0 rounded-sm [text-shadow:0_1px_4px_var(--surface-0)] md:max-w-[70%]">
-                    <span className="block wrap-anywhere text-lg font-bold leading-tight text-[var(--ink)] underline-offset-4 group-hover:text-[var(--brand-coral-strong)] group-aria-pressed:text-[var(--brand-coral-strong)] group-aria-pressed:underline motion-safe:transition-colors md:text-xl">
-                      {mood.name}
-                    </span>
-                    <span className="mt-1 hidden line-clamp-2 text-xs leading-4 text-[var(--ink-muted)] md:block">{mood.description}</span>
-                  </span>
-                </button>
-              );
-            })}
+        </section>
       </div>
 
-      {selectedMood && (
-        <motion.div
-          id="mood-matcher-results"
-          initial={reducedMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="relative mt-8 isolate"
-          aria-busy={loading}
-        >
-          <div className="mb-4 flex items-center justify-between gap-3 border-b border-[var(--surface-border)] pb-4">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <div className="relative h-12 w-12 shrink-0">
-                <Image src={getMoodImageSrc(selectedMood)} alt={`${selectedMood.name} mood mascot`} fill sizes="48px" className="object-contain" />
-              </div>
-              <div className="min-w-0">
-                <h3 data-display className="text-2xl font-bold leading-tight text-[var(--ink)]">
-                  {selectedMood.name} picks
-                </h3>
-                <p className="mt-1 text-sm leading-5 text-[var(--ink-muted)]" role="status">
-                  {loading ? "Finding your matches…" : error ? "Try refreshing your picks." : `${recommendations.length} picks for your mood`}
-                </p>
-              </div>
-            </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <button
-                  onClick={handleRefresh}
-                  disabled={loading}
-                  className="ui-secondary-action min-h-11 justify-center disabled:cursor-not-allowed disabled:opacity-55 max-sm:w-11 max-sm:px-0"
-                >
-                  <RefreshCw
-                    className={`h-4 w-4 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true"
-                  />
-                  <span className="sr-only sm:not-sr-only">{loading ? "Refreshing" : "Refresh picks"}</span>
-                </button>
-              </div>
-          </div>
-
-          {loading ? (
-            <div aria-hidden="true" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-              {Array.from({ length: 12 }, (_, index) => (
-                <div key={index} className="overflow-hidden rounded-xl border border-[var(--surface-border)]">
-                  <div className="moodies-skeleton aspect-[2/3]" />
-                  <div className="space-y-2 bg-[var(--surface-1)] p-2.5">
-                    <div className="moodies-skeleton h-4 w-3/4 rounded" />
-                    <div className="moodies-skeleton h-3 w-1/2 rounded" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : error ? (
-            <div className="flex items-center justify-center rounded-xl border border-[var(--surface-border)] bg-[var(--surface-1)] px-4 py-8">
-              <div className="max-w-md text-center">
-                <h3 className="mb-2 text-xl font-bold text-[var(--ink)]">
-                  Couldn’t load your picks
-                </h3>
-                <p role="status" className="mb-4 text-sm leading-6 text-[var(--ink-muted)]">Try again in a moment, or choose another mood.</p>
-                <button
-                  onClick={handleRefresh}
-                  className="ui-primary-action min-h-11"
-                >
-                  Try again
-                </button>
-              </div>
-            </div>
-          ) : recommendations.length > 0 ? (
-            <motion.div
-              key={`recommendations-${selectedMood.id}-${refreshedAt ?? 0}`}
-              initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
-            >
-              {recommendations.map((rec) => {
-                const id = String(rec.tmdbId);
-                const kind = toHookType(rec.mediaType);
-                const inList = isInWatchlist(id, kind) ?? watchlistStates[id];
-                const isBusy = loadingStates[id];
-                const matchScore = getMatchScore(rec);
-                const genres = rec.genreNames?.filter(Boolean) ?? [];
-                const moodColor = getMoodColor(selectedMood);
-
-                return (
-                  <motion.article
-                    key={`${rec.mediaType}-${rec.tmdbId}`}
-                    initial={reducedMotion ? false : { opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.18 }}
-                    className="relative min-w-0 overflow-hidden rounded-xl border border-[var(--surface-border)] bg-[var(--surface-1)]"
-                  >
-                    <div className="group flex h-full flex-col">
-                      <div
-                        className="relative aspect-[2/3] overflow-hidden bg-[var(--surface-2)]"
-                      >
-                        <Link href={getMediaHref(rec)} aria-label={`Explore ${rec.title}`} className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--brand-coral)]">
-                          <Image
-                            src={getPosterUrl(rec.posterPath)}
-                            alt={rec.title}
-                            fill
-                            sizes="(max-width: 639px) 45vw, (max-width: 767px) 30vw, (max-width: 1023px) 22vw, (max-width: 1279px) 18vw, 196px"
-                            className="object-cover transition-transform duration-500 group-hover:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none"
-                          />
-                        </Link>
-
-                        <div className="pointer-events-none absolute bottom-2 left-2 right-2 flex items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-2 py-1 text-xs font-semibold text-white backdrop-blur-md">
-                            <span
-                              aria-hidden="true"
-                              className="h-1.5 w-1.5 rounded-full"
-                              style={{ backgroundColor: moodColor }}
-                            />
-                            {matchScore}% match
-                          </span>
-                        </div>
-                      </div>
-
-                      <Link href={getMediaHref(rec)} className="block px-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--brand-coral)]">
-                        <div className="ui-poster-caption">
-                          <h3 className="ui-poster-title" title={rec.title}>
-                            {rec.title}
-                          </h3>
-                          {rec.releaseDate && <p className="ui-poster-meta">{getYear(rec.releaseDate)}</p>}
-                        </div>
-                        {genres.length > 0 && (
-                          <p className="mt-1 hidden truncate text-xs text-[var(--ink-muted)] sm:block">
-                            {genres.slice(0, 2).join(" · ")}
-                          </p>
-                        )}
-                      </Link>
-                      <PosterActions rating={rec.voteAverage}
-                        releaseDate={rec.releaseDate}
-                        status={rec.status}
-                        className="mb-2.5"
-                        id={rec.tmdbId}
-                        type={rec.mediaType === "TV" ? "tv" : "movie"}
-                        title={rec.title}
-                        posterUrl={getPosterUrl(rec.posterPath)}
-                        saved={Boolean(inList)}
-                        saving={isBusy}
-                        onToggleSave={() => toggleWatchlist(rec)}
-                      />
+      {morePicks.length > 0 && (
+        <section className={styles.morePicks} aria-labelledby="more-mood-picks">
+          <h3 id="more-mood-picks" data-display className="mb-4 text-2xl font-bold leading-tight text-[var(--ink)]">
+            More matches
+          </h3>
+          <div className={styles.pickGrid}>
+            {morePicks.map((rec) => {
+              const score = getMatchScore(rec);
+              return (
+                <article key={`${rec.mediaType}-${rec.tmdbId}`} className={styles.pick}>
+                  <Link href={getMediaHref(rec)} className={styles.pickLink}>
+                    <div className={styles.pickPoster}>
+                      <Image src={getPosterUrl(rec.posterPath)} alt="" fill sizes="(min-width: 1024px) 195px, (min-width: 640px) 28vw, 45vw" className="object-cover" />
+                      {score !== null && <span className={styles.posterBadge}>{score}% match</span>}
                     </div>
-                  </motion.article>
-                );
-              })}
-            </motion.div>
-          ) : (
-            <div className="flex items-center justify-center py-8">
-              <div className="max-w-md border border-[var(--surface-border)] bg-[var(--surface-1)] p-8 text-center">
-                <div
-                  className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl"
-                  style={{
-                    backgroundColor: `${selectedMood.color}22`,
-                    color: selectedMood.color,
-                  }}
-                >
-                  <Sparkles className="h-8 w-8" />
-                </div>
-                <h3 className="mb-2 text-xl font-bold text-[var(--ink)]">
-                  No matches found
-                </h3>
-                <p className="mb-6 text-sm leading-6 text-[var(--ink-muted)]">
-                  We could not build a confident{" "}
-                  {selectedMood.name.toLowerCase()} set from the current
-                  filters. Refresh your picks or choose another mood.
-                </p>
-                <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-                  <button
-                    onClick={handleRefresh}
-                    className="inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 text-sm font-black text-white transition-colors"
-                    style={{ backgroundColor: selectedMood.color }}
-                  >
-                    <RefreshCw className="h-4 w-4" />
-                    Refresh Picks
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-        </motion.div>
+                    <div className="min-w-0 px-3 pt-3">
+                      <h4 className="ui-poster-title" title={rec.title}>{rec.title}</h4>
+                      {rec.releaseDate && <p className="ui-poster-meta">{getYear(rec.releaseDate)}</p>}
+                    </div>
+                  </Link>
+                  <div className="mt-auto px-3 pt-1">{renderActions(rec)}</div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
       )}
     </section>
   );

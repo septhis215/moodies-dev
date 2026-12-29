@@ -51,14 +51,15 @@ function nodes(tree) {
   visit(tree);
   return found;
 }
-test("released TV details show a labelled watched toggle at mobile sizes", async () => {
+test("released TV details use an accessible icon-only watched toggle on mobile", async () => {
   const view = render();
   assert.equal(view.tree.type, "button");
   assert.equal(view.tree.props["aria-label"], "Mark as watched");
   assert.equal(view.tree.props["aria-pressed"], false);
   const label = nodes(view.tree).find(node => node.type === "span");
   assert.equal(label.props.children, "Mark watched");
-  assert.doesNotMatch(label.props.className || "", /sr-only/);
+  assert.equal(label.props.className, "sr-only sm:not-sr-only");
+  assert.ok(nodes(view.tree).some(node => node.type === "Eye"));
   assert.ok(view.calls.some(input => input.id === 1399 && input.type === "tv"));
   await view.tree.props.onClick();
   assert.equal(view.toggles(), 1);

@@ -45,7 +45,7 @@ export default function DecisionPanel({
         </div>
         <div className="absolute inset-0 bg-gradient-to-b from-surface-0 via-surface-0/70 to-surface-0 sm:via-surface-0/55" />
       </div>
-      <div className="ui-shell relative py-8 sm:py-10">
+      <div className="ui-shell relative py-6 sm:py-10">
         <div className="mb-5 sm:mb-8">
           <SectionHeader
             id="decision-heading"
@@ -69,7 +69,7 @@ export default function DecisionPanel({
           </p>
         </div>
         <AudienceMood moods={topMoods} totalVotes={totalMoodVotes} />
-        {children ? <div className="mt-8 min-w-0 sm:mt-10">{children}</div> : null}
+        {children ? <div className="mt-6 min-w-0 sm:mt-10">{children}</div> : null}
       </div>
     </section>
   );

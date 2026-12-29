@@ -33,7 +33,7 @@
     width: 100%;
     max-width: 24rem;
     margin-inline: auto;
-    padding-block: 1.25rem;
+    padding-block: 0.875rem;
     border: 1px solid var(--surface-border);
     border-radius: 1rem;
     background: var(--surface-1);

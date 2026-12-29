@@ -50,7 +50,7 @@ function harness(seasons = fixtures) {
       function visit(node) {
         if (!node || typeof node !== "object") return;
         nodes.push(node);
-        [node.props?.children].flat(Infinity).forEach(visit);
+        [node.props?.children, node.props?.action].flat(Infinity).forEach(visit);
       }
       visit(mod.exports.default({ seasons: nextSeasons }));
       return nodes;
@@ -65,6 +65,7 @@ const previews = (nodes) => allPreviews(nodes).filter((node) => !/(?:^|\s)hidden
 test("desktop starts with twelve episodes while mobile starts with four and no visible synopsis", () => {
   const nodes = harness().render();
   assert.equal(seasonSelect(nodes).props.value, 1);
+  assert.equal(seasonSelect(nodes).props.truncateOptions, true);
   assert.equal(previews(nodes).length, 4);
   assert.equal(nodes.some((node) => node.props.children === "Synopsis 1"), false);
   assert.ok(nodes.some((node) => node.props.className?.includes("grid-cols-2") && node.props.className.includes("sm:grid-cols-3")));

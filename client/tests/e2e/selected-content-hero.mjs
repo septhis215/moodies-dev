@@ -75,6 +75,7 @@ try {
     if (width < 640) {
       assert.ok(title.y > closed.y + closed.height, 'Title follows poster on mobile');
       assert.ok(closed.height <= height * .52, 'Poster fits phone height');
+      assert.ok(closed.width <= 225, 'Mobile poster leaves room for the title');
       const cards = await panel.locator(':scope > div').all();
       const [left, right] = await Promise.all(cards.map((card) => card.boundingBox()));
       assert.ok(Math.abs(left.width - right.width) < 1 && Math.abs(left.y - right.y) < 1, 'Ratings use equal columns');
@@ -87,7 +88,7 @@ try {
       }
     } else {
       assert.ok(title.y < closed.y + closed.height, 'Desktop/tablet title stays beside poster');
-      await expect(panel.locator('img[src*="tmdb-logo"]')).not.toBeVisible();
+      await expect(panel.locator('img[src*="tmdb-logo"]')).toBeVisible();
     }
     if (width < 640) {
       await expect(page.getByRole('button', { name: /^Audience mood:/ })).toHaveCount(0);

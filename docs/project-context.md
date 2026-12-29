@@ -168,8 +168,8 @@ client/
 - Detail-page and poster Watched controls share `lib/media-release.ts`: movie
   release dates and TV first-air dates determine availability, independently of
   rating or the next episode's date. Future releases hide Watched; missing dates
-  require a known released status. Released detail pages show a mobile-visible
-  label and a sign-in action for guests. Poster callers pass existing release
+  require a known released status. Released detail pages show an icon-only Watched
+  button on mobile and offer guests a sign-in action. Poster callers pass existing release
   metadata without additional requests. `npm run test:watched --workspace client`
   covers eligibility, detail controls, and shared membership behavior.
 - Route-level failure surfaces (`app/error.tsx`, `app/global-error.tsx`,

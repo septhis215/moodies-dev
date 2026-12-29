@@ -8,13 +8,25 @@ const source = readFileSync(new URL("../../app/feed/page.tsx", import.meta.url),
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
+const revealSource = ts.transpileModule(readFileSync(new URL("../../lib/trailer-reveal.ts", import.meta.url), "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS },
+}).outputText;
 
 async function setup(initialProps = {}) {
   let index = 0;
   let config;
   let state = -1;
+  let tree;
+  let timerId = 0;
   const values = [], effects = [], pending = [], calls = [], statuses = [];
   const timers = new Map();
+  const setTimeout = (callback, delay) => {
+    timers.set(++timerId, { callback, delay });
+    return timerId;
+  };
+  const clearTimeout = (id) => timers.delete(id);
+  const revealModule = { exports: {} };
+  vm.runInNewContext(revealSource, { module: revealModule, exports: revealModule.exports, setTimeout, clearTimeout });
   const attributes = new Map();
   const player = {
     mute: () => calls.push("mute"), unMute: () => calls.push("unmute"),
@@ -25,6 +37,11 @@ async function setup(initialProps = {}) {
   };
   const hooks = {
     useRef(initial) { return values[index++] ??= { current: initial }; },
+    useState(initial) {
+      const slot = index++;
+      if (!(slot in values)) values[slot] = initial;
+      return [values[slot], (value) => { values[slot] = value; }];
+    },
     useEffect(callback, deps) {
       const slot = index++;
       const previous = effects[slot];
@@ -42,13 +59,14 @@ async function setup(initialProps = {}) {
     module: mod, exports: mod.exports,
     window: {
       location: { origin: "https://moodies.test" },
-      setTimeout(callback) { const id = timers.size + 1; timers.set(id, callback); return id; },
-      clearTimeout(id) { timers.delete(id); },
+      setTimeout,
+      clearTimeout,
     },
     require(name) {
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
       if (name === "@/lib/utils") return { cn: (...args) => args.join(" ") };
+      if (name === "@/lib/trailer-reveal") return revealModule.exports;
       if (name === "@/lib/youtube-player") return {
         YT_PLAYER_STATE: { PLAYING: 1, PAUSED: 2, BUFFERING: 3 },
         createYouTubePlayer: async (_host, options) => { config = options; return player; },
@@ -63,8 +81,8 @@ async function setup(initialProps = {}) {
   const render = (changes = {}) => {
     props = { ...props, ...changes };
     index = 0;
-    const tree = mod.exports.player(props);
-    tree.props.ref.current ??= { replaceChildren() {} };
+    tree = mod.exports.player(props);
+    tree.props.children[0].props.ref.current ??= { replaceChildren() {} };
     pending.splice(0).forEach(effect => effect());
   };
   render();
@@ -74,7 +92,16 @@ async function setup(initialProps = {}) {
     ready() { config.events.onReady({ target: player }); },
     state(value) { state = value; config.events.onStateChange({ data: value }); },
     blocked() { config.events.onAutoplayBlocked(); },
-    tick() { for (const [id, callback] of [...timers]) { timers.delete(id); callback(); } },
+    tick(delay) {
+      for (const [id, timer] of [...timers]) {
+        if ((delay !== undefined && timer.delay !== delay) || !timers.delete(id)) continue;
+        timer.callback();
+      }
+    },
+    covered() {
+      render();
+      return !tree.props.children[1].props.className.includes("opacity-0");
+    },
     cleanup() { effects.forEach(effect => effect?.cleanup?.()); },
   };
 }
@@ -138,6 +165,26 @@ test("stalled playback offers a gesture and teardown cancels the playback check"
   removed.cleanup();
   removed.tick();
   assert.deepEqual(removed.statuses, ["muted"]);
+});
+
+test("startup artwork stays up through buffering and clears after three seconds of playback", async () => {
+  const feed = await setup();
+  feed.ready();
+  feed.tick(3000);
+  assert.ok(feed.covered(), "Player readiness alone cannot remove the cover");
+  feed.state(1);
+  assert.ok(feed.covered());
+  feed.state(3);
+  feed.tick(3000);
+  assert.ok(feed.covered(), "Buffering cancels the pending reveal");
+  feed.state(1);
+  feed.tick(3000);
+  assert.equal(feed.covered(), false);
+  feed.state(2);
+  assert.equal(feed.covered(), false, "Pausing keeps the current frame visible after startup");
+  feed.render({ reloadKey: 1 });
+  assert.ok(feed.covered(), "Reloading starts covered again");
+  feed.cleanup();
 });
 
 

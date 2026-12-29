@@ -128,7 +128,7 @@ export default function ImageVideoCarousel({
 
   return (
     <section
-      className="ui-shell scroll-mt-24 py-8 sm:py-10"
+      className="ui-shell scroll-mt-24 py-6 sm:py-10"
       aria-labelledby="media-archive-heading"
     >
       <SectionHeader id="media-archive-heading" eyebrow="Gallery" title="Media archive" action={
@@ -233,7 +233,7 @@ export default function ImageVideoCarousel({
         </div>
 
         {totalItems > 1 ? (
-          <div className={`flex min-w-0 gap-3 overflow-x-auto overflow-y-hidden overscroll-contain py-1 max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden lg:max-h-[32rem] lg:overflow-x-hidden lg:overflow-y-auto lg:p-2 ${isPoster ? "lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:content-start" : "lg:block lg:space-y-3"}`}
+          <div className={`flex min-w-0 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain py-1 max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden lg:max-h-[32rem] lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-y-contain lg:p-2 ${isPoster ? "lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:content-start" : "lg:block lg:space-y-3"}`}
             tabIndex={0} role="region" aria-label={`Browse ${activeTab}, scroll for more`}>
             {(activeTab === "videos" ? normalizedVideos : images).map((item, index) => {
               const video = activeTab === "videos" ? (item as VideoItem) : null;

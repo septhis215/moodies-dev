@@ -181,13 +181,13 @@
 @media (width < 640px) {
   .scene {
     --peek-gutter: 0rem;
-    width: min(calc(100% - 3rem), 34svh, 24rem);
+    width: min(calc(100% - 3rem), 34svh, 14rem);
     margin-inline: auto;
   }
 
   .reveal { display: none; }
   .mobileScene { display: block; width: 100%; max-width: 24rem; }
-  .mobileScene .artwork { width: min(calc(100% - 3rem), 34svh, 24rem); margin-inline: auto; }
+  .mobileScene .artwork { width: min(calc(100% - 3rem), 34svh, 14rem); margin-inline: auto; }
   .mobileAudience { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
   .mobileMood {
     display: flex;

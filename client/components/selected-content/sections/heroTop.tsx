@@ -347,7 +347,7 @@ function TrailerPlayer({
             aria-label="Trailer playlist"
           >
             <div
-              className="flex gap-2 overflow-x-auto overflow-y-hidden overscroll-contain max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden lg:min-h-0 lg:flex-1 lg:block lg:space-y-2 lg:overflow-x-hidden lg:overflow-y-auto lg:p-1 lg:pr-3"
+              className="flex gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden lg:min-h-0 lg:flex-1 lg:block lg:space-y-2 lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-y-contain lg:p-1 lg:pr-3"
               tabIndex={0}
               role="region"
               aria-label="More trailers, scroll to browse"
@@ -543,8 +543,8 @@ export function HeroContentCard({
         <div aria-hidden="true" className="homepage-hero-fade absolute inset-0" />
       </div>
 
-      <div className="ui-shell relative pt-[calc(2rem+var(--mobile-nav-safe))] pb-8 sm:pt-[calc(2.5rem+var(--mobile-nav-safe))] sm:pb-10 lg:pt-[calc(3rem+6rem)] lg:pb-12">
-        <div className="grid grid-cols-1 items-start gap-x-5 gap-y-6 sm:grid-cols-[calc(min(8rem,25%)_+_4.5rem)_minmax(0,1fr)] sm:gap-x-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-x-16 lg:gap-y-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="ui-shell relative pt-[calc(1.5rem+var(--mobile-nav-safe))] pb-6 sm:pt-[calc(2.5rem+var(--mobile-nav-safe))] sm:pb-10 lg:pt-[calc(3rem+6rem)] lg:pb-12">
+        <div className="grid grid-cols-1 items-start gap-x-5 gap-y-5 sm:grid-cols-[calc(min(8rem,25%)_+_4.5rem)_minmax(0,1fr)] sm:gap-x-6 sm:gap-y-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-x-16 lg:gap-y-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="col-start-1 row-start-1 min-w-0 lg:col-start-2 lg:row-span-2">
             <AudienceMoodPoster poster={mappedContent.poster} title={mappedContent.title} moods={topMoods} totalVotes={totalMoodVotes} review={moodReview} reviewHref={reviewHref} />
           </div>

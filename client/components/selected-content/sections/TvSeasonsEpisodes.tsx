@@ -87,6 +87,7 @@ export default function TvSeasonsEpisodes({ seasons, className = "" }: Props) {
               setEpisodeNumber(null);
             }}
             options={orderedSeasons.map((item) => ({ value: item.season_number, label: seasonLabel(item) }))}
+            truncateOptions
             widthClass="w-32 sm:w-56"
           />
         )}

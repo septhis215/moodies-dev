@@ -156,7 +156,7 @@ export default function ReviewsSection({
   return (
     <>
       <section
-        className="ui-shell scroll-mt-24 py-8 sm:py-10"
+        className="ui-shell scroll-mt-24 py-6 sm:py-10"
         aria-labelledby="reviews-heading"
       >
         {/* ── Header ── */}
