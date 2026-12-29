@@ -26,97 +26,73 @@ function AchievementCard({ row }: { row: AchievementRow }) {
   const { unlocked, revoked } = row.progress;
   const percent = Math.max(0, Math.min(100, row.progress.completionPercentage));
   const action = nextAction(row.achievement.requirementTarget);
+  const current = Math.min(
+    row.progress.currentProgress,
+    row.achievement.requiredCount,
+  );
   return (
     <article
-      className={`ui-panel flex min-w-0 flex-col p-5 ${unlocked ? "border-[var(--brand-coral)]/40" : ""}`}
+      tabIndex={0}
+      className={`ui-panel group relative flex min-w-0 flex-col items-center gap-2 overflow-hidden p-3 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-coral-strong)] ${unlocked ? "border-[var(--brand-coral)]/40" : ""}`}
     >
-      <div className="mb-4 flex items-start justify-between gap-4">
-        {mascot ? (
-          <BadgeMascot
-            name={mascot}
-            className={`h-20 w-20 shrink-0 ${unlocked ? "" : "opacity-65 grayscale"}`}
-            sizes="80px"
+      {mascot ? (
+        <BadgeMascot
+          name={mascot}
+          className={`h-14 w-14 shrink-0 ${unlocked ? "" : "opacity-65 grayscale"}`}
+          sizes="56px"
+        />
+      ) : (
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-[var(--surface-2)]">
+          <Award
+            className="h-7 w-7 text-[var(--brand-gold)]"
+            aria-hidden="true"
           />
-        ) : (
-          <span className="grid h-20 w-20 place-items-center rounded-xl bg-[var(--surface-2)]">
-            <Award
-              className="h-8 w-8 text-[var(--brand-gold)]"
-              aria-hidden="true"
-            />
-          </span>
-        )}
-        <span className="ui-label">
-          {unlocked ? (
-            <span className="inline-flex items-center gap-1 text-[var(--brand-coral-strong)]">
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              Earned
-            </span>
-          ) : revoked ? (
-            "Withdrawn"
-          ) : (
-            row.badge?.rarity || "Milestone"
-          )}
         </span>
-      </div>
-      <p className="mb-1 text-xs font-semibold text-[var(--ink-muted)]">
-        {row.achievement.category}
-      </p>
-      <h3 className="text-lg font-bold leading-tight text-[var(--ink)]">
+      )}
+      <h3 className="line-clamp-2 text-sm font-bold leading-tight text-[var(--ink)]">
         {row.badge?.badgeName || row.achievement.title}
       </h3>
-      <p className="mt-2 text-sm leading-6 text-[var(--ink-muted)]">
-        {row.achievement.description}
-      </p>
-      <div className="mt-auto pt-5">
-        <div className="mb-2 flex items-center justify-between gap-3 text-xs font-semibold">
-          <span>{unlocked ? "Complete" : "Progress"}</span>
-          <span className="tabular-nums text-[var(--ink-muted)]">
-            {Math.min(
-              row.progress.currentProgress,
-              row.achievement.requiredCount,
-            )}{" "}
-            / {row.achievement.requiredCount}
-          </span>
-        </div>
-        <div
-          role="progressbar"
-          aria-label={row.achievement.title}
-          aria-valuemin={0}
-          aria-valuemax={row.achievement.requiredCount}
-          aria-valuenow={Math.min(
-            row.progress.currentProgress,
-            row.achievement.requiredCount,
-          )}
-          className="h-1.5 overflow-hidden rounded-full bg-[var(--surface-2)]"
-        >
-          <div
-            style={{ width: `${percent}%` }}
-            className="h-full rounded-full bg-[var(--brand-coral)]"
-          />
-        </div>
+      <span className="text-xs font-semibold text-[var(--ink-muted)]">
         {unlocked ? (
-          <p className="mt-3 text-xs leading-5 text-[var(--ink-muted)]">
-            {row.progress.unlockedAt
-              ? `Earned ${new Date(row.progress.unlockedAt).toLocaleDateString("en", { dateStyle: "medium" })}`
-              : "Earned"}
-          </p>
+          <span className="inline-flex items-center gap-1 text-[var(--brand-coral-strong)]">
+            <Check className="h-3 w-3" aria-hidden="true" />
+            Earned
+          </span>
         ) : revoked ? (
-          <p className="mt-3 text-xs leading-5 text-[var(--ink-muted)]">
+          "Withdrawn"
+        ) : (
+          row.badge?.rarity || "Milestone"
+        )}
+      </span>
+      <div
+        role="progressbar"
+        aria-label={row.achievement.title}
+        aria-valuemin={0}
+        aria-valuemax={row.achievement.requiredCount}
+        aria-valuenow={current}
+        className="h-1 w-full overflow-hidden rounded-full bg-[var(--surface-2)]"
+      >
+        <div
+          style={{ width: `${percent}%` }}
+          className="h-full rounded-full bg-[var(--brand-coral)]"
+        />
+      </div>
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--surface-2)] p-3 opacity-0 transition-opacity duration-150 motion-reduce:transition-none group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
+        <p className="text-xs leading-5 text-[var(--ink-muted)]">
+          {row.achievement.description}
+        </p>
+        {revoked ? (
+          <p className="text-xs leading-5 text-[var(--ink-muted)]">
             This award was withdrawn after a review.
           </p>
-        ) : (
-          <>
-            <p className="mt-3 text-xs leading-5 text-[var(--ink-muted)]">
-              {row.achievement.lockedHint}
-            </p>
-            <Link
-              href={action.href}
-              className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[var(--brand-coral-strong)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--brand-coral)]"
-            >
-              {action.label}
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </>
+        ) : !unlocked && (
+          <Link
+            href={action.href}
+            className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[var(--brand-coral-strong)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--brand-coral)]"
+          >
+            {action.label}
+            <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+          </Link>
         )}
       </div>
     </article>
@@ -184,14 +160,14 @@ export default function AchievementCollection({
         </div>
       ) : state.loading && !state.data ? (
         <div
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
           role="status"
           aria-label="Loading achievements"
         >
-          {[0, 1, 2].map((i) => (
+          {[0, 1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="moodies-skeleton h-72 rounded-xl motion-reduce:animate-none"
+              className="moodies-skeleton h-36 rounded-xl motion-reduce:animate-none"
             />
           ))}
         </div>
@@ -266,8 +242,8 @@ export default function AchievementCollection({
           )}
           {shown.length ? (
             <div className={compact && shown.length > 1
-              ? "grid auto-cols-[min(84%,24rem)] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain snap-x snap-proximity pb-2 [&>*]:snap-start sm:auto-cols-[minmax(13rem,1fr)]"
-              : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
+              ? "grid auto-cols-[min(60%,11rem)] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain snap-x snap-proximity pb-2 [&>*]:snap-start sm:auto-cols-[minmax(9rem,1fr)]"
+              : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"}>
               {(compact ? shown.slice(0, 3) : shown).map((row) => (
                 <AchievementCard key={row.achievement.key} row={row} />
               ))}
